@@ -13,6 +13,11 @@ export function totals(state, { year, month0 }) {
   return { rides, km, euros };
 }
 
+// Rides, km and euros for each month of a year, January first.
+export function monthlyTotals(state, year) {
+  return Array.from({ length: 12 }, (_, month0) => totals(state, { year, month0 }));
+}
+
 // Days in a row with a ride, counting back from today. A marked weekend or
 // holiday counts; an unmarked one is skipped. The first workday without a ride
 // ends the streak, except today while it has no answer yet.
@@ -45,7 +50,8 @@ export function promptDue(state, todayKey, minutesNow) {
   return needsPrompt(state, todayKey) && minutesNow >= minutesOf(state.reminderTime);
 }
 
-const euroFormat = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Euros the Belgian way: €1.234,50.
+const euroFormat = new Intl.NumberFormat('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function formatEuros(n) {
   return `€${euroFormat.format(n)}`;

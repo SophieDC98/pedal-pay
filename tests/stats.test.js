@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { totals, streak, needsPrompt, promptDue, minutesOf, formatEuros } from '../src/stats.js';
+import { totals, streak, needsPrompt, promptDue, minutesOf, formatEuros, monthlyTotals } from '../src/stats.js';
 
 const st = { version: 1, kmPerRide: 18, ratePerKm: 0.36, answers: {
   '2026-10-30': true, '2026-11-02': true, '2026-11-03': true, '2026-11-04': false,
@@ -43,12 +43,6 @@ test('needsPrompt', () => {
   assert.equal(needsPrompt(st, '2026-11-21'), false);  // Saturday
 });
 
-test('formatEuros', () => {
-  assert.equal(formatEuros(64.8), '€64.80');
-  assert.equal(formatEuros(1234.5), '€1,234.50');
-  assert.equal(formatEuros(0), '€0.00');
-});
-
 test('promptDue waits for the reminder time on a workday without an answer', () => {
   const s = { ...st, reminderTime: '09:00' };
   assert.equal(promptDue(s, '2026-11-18', 8 * 60 + 59), false);
@@ -63,4 +57,18 @@ test('minutesOf reads HH:MM and falls back to 09:00', () => {
   assert.equal(minutesOf('07:15'), 435);
   assert.equal(minutesOf('nonsense'), 540);
   assert.equal(minutesOf(undefined), 540);
+});
+
+test('monthlyTotals gives every month of the year', () => {
+  const months = monthlyTotals(st, 2026);
+  assert.equal(months.length, 12);
+  assert.deepEqual(months[9], { rides: 1, km: 18, euros: 6.48 });
+  assert.deepEqual(months[10], { rides: 9, km: 162, euros: 58.32 });
+  assert.deepEqual(months[0], { rides: 0, km: 0, euros: 0 });
+});
+
+test('formatEuros writes euros the Belgian way', () => {
+  assert.equal(formatEuros(71.28), '€71,28');
+  assert.equal(formatEuros(1234.5), '€1.234,50');
+  assert.equal(formatEuros(0), '€0,00');
 });
