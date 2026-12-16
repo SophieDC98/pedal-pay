@@ -1,10 +1,37 @@
 # Look
 
-The logo is a yellow bike whose front wheel is a coin, on a brick-orange tile.
-Light mode uses brick orange #D4471F, sun yellow #FFC93C and paper #FFF8F3.
-Dark mode follows the system setting and uses night navy #151B2E with orange
-#FF8A4C and the same yellow; a near-black background was rejected because it
-looked like a calculator. Type is Fredoka, rounded to match the friendly tone.
-Calendar days are circles. The fill popup inside ERPx uses the same look.
+Pedal Pay is a tool for VIVES colleagues, so it follows the VIVES house style
+(Huisstijlgids, 2024): VIVES red #E00020, black #1E1E1E, a lot of white and a
+little sand #EFEEE9. Greys are tints of black only (#CCCCCC, #999999, #666666,
+#333333). Type is Poppins throughout, Lora italic for the one highlighted line
+(the VIVES treat), and Barlow Condensed only for small captions. Text is
+left-aligned; buttons are square; there are no emoji as icons, no shadows, no
+gradients and no pills. The VIVES smile appears sparingly: before the streak,
+and as the finish of the progress road in ERPx. The earlier brick-orange and
+yellow look was dropped for this.
 
-The mockups this came from: https://claude.ai/artifact/Mxcw9DqCdyjMdHwCKv1mUy
+Readability comes before decoration. All text reaches at least 4.5:1:
+secondary text is 60 % black (5.7:1 on white). Red is text only on white
+(5.0:1); on VIVES black it would reach only 3.3:1, so dark mode uses red as a
+fill behind white text or as a line. A red stripe behind text, as the guide
+offers, was tried and dropped because it read as struck-through text. Colour
+is never the only signal: a ride is a red fill with a bold white number, a
+day an outline, a holiday a sand fill, today a thick ring, and a legend names
+all four. Every control shows a 3 px focus outline and is at least 42 px high
+(calendar days 36 px).
+
+The official VIVES logo appears only unchanged, bottom right in Settings, on
+white as the guide asks, and as its negative version in dark mode. The guide
+forbids own logo variants, so the app icon is ours: a VIVES-red square with a
+white bike. The fill popup in ERPx and the small Pedal Pay window use the same
+look.
+
+The overview leads with the money. This month shows it with a VIVES treat in
+Lora: what the money buys, from a short list of VIVES prices, changing when
+the overview opens, when the month is shown again and on a click, never by
+itself. This year shows the year's total and twelve columns: this month red,
+the other months grey as context (checked for colour-blind readers), with
+amounts on hover and focus and a hidden table for screen readers.
+
+The showcase this came from: pedal-pay-vives-showcase.html (round 3, shared
+with Sophie).

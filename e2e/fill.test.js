@@ -79,10 +79,19 @@ async function clickInPopup(popup, selector) {
   await popup.click(selector, { noWaitAfter: true }).catch(err => { if (!popup.isClosed()) throw err; });
 }
 
-async function clickAndAllow(context, before) {
+// Picks a month in the popup (the suggested one unless named, as 'YYYY-MM')
+// and starts filling.
+async function chooseMonth(page, month) {
+  await page.waitForSelector('#pedal-pay-go');
+  if (month) await page.click(`#pedal-pay-panel [data-month="${month}"]`);
+  await page.click('#pedal-pay-go');
+}
+
+async function clickAndAllow(context, before, { choose = true } = {}) {
   const { page, popup } = await clickBookmark(context, before);
   await popup.waitForSelector('#handoff-ask:not([hidden])');
   await clickInPopup(popup, '#handoff-allow');
+  if (choose) await chooseMonth(page);
   return page;
 }
 
@@ -106,13 +115,14 @@ test('after Allow, the month\'s rides are added with a progress bar, and the pop
   await popup.waitForSelector('#handoff-ask:not([hidden])');
   assert.match(await popup.textContent('#handoff-host'), /127\.0\.0\.1/);
   await clickInPopup(popup, '#handoff-allow');
+  await chooseMonth(page);
 
   await page.waitForSelector('#pedal-pay-progress');
   assert.match(await message(page), /Adding 2 days of November to ERPx/);
-  assert.equal(await page.locator('#pedal-pay-panel .pp-road .pp-bike .pp-wheel').count(), 2);
-  assert.equal(await page.locator('#pedal-pay-panel .pp-flag').count(), 1);
+  assert.equal(await page.locator('#pedal-pay-panel .pp-road .pp-bike svg').count(), 1);
+  assert.equal(await page.locator('#pedal-pay-panel .pp-finish').count(), 1);
   await doneWith(page, '2 added');
-  assert.equal((await page.textContent('#pedal-pay-km')).replace(/\s+/g, ' ').trim(), '36 of 36 km');
+  assert.equal(await page.textContent('#pedal-pay-km'), '36 of 36 km');
   assert.deepEqual(await lines(page), ['3:FIETSVG:18', '16:FIETSVG:18', '17:FIETSVG:18']);
   assert.equal(await page.evaluate(() => window.fake.purpose.value), 'Fietsvergoeding november 2026');
   await page.waitForSelector('#pedal-pay-panel', { state: 'detached', timeout: 8000 });
@@ -120,6 +130,7 @@ test('after Allow, the month\'s rides are added with a progress bar, and the pop
 
   // The second time there is no question, and nothing left to do.
   await clickBookmark(context);
+  await chooseMonth(page);
   await doneWith(page, 'already up to date', 10000);
   await context.close();
 });
@@ -155,6 +166,7 @@ test('after an ERPx error it stops; clicking again adds only what is missing', a
   await page.evaluate(() => { window.fake.failOnDay = null; });
   await page.click('#pedal-pay-panel .pp-x');
   await clickBookmark(context);
+  await chooseMonth(page);
   await doneWith(page, '1 added');
   assert.deepEqual(await lines(page), ['3:FIETSVG:18', '16:FIETSVG:18', '17:FIETSVG:18']);
   await context.close();
@@ -183,7 +195,7 @@ test('when the app is not set up, the popup says so and adds nothing', async () 
 
 test('without the expense claim open, nothing is added', async () => {
   const context = await newContext();
-  const page = await clickAndAllow(context, () => { window.fake.noGrid = true; });
+  const page = await clickAndAllow(context, () => { window.fake.noGrid = true; }, { choose: false });
   await page.waitForSelector('#pedal-pay-message:has-text("Open your expense claim")');
   assert.equal(await page.locator('#pedal-pay-progress').count(), 0);
   await context.close();
@@ -239,7 +251,7 @@ test('the popup\'s font request does not tell Google the ERPx address', async ()
   const context = await newContext();
   const { page } = await clickBookmark(context);
   await page.waitForSelector('#pedal-pay-panel');
-  assert.equal(await page.getAttribute('link[href*="family=Fredoka"]', 'referrerpolicy'), 'no-referrer');
+  assert.equal(await page.getAttribute('link[href*="family=Poppins"]', 'referrerpolicy'), 'no-referrer');
   await context.close();
 });
 
@@ -264,7 +276,7 @@ test('an open app window saving its own changes does not forget an allowed site'
   await app.click('#calendar [data-key="2026-11-02"]');
   await page.bringToFront();
   const { popup } = await clickBookmark(context);
-  await page.waitForSelector('#pedal-pay-message');
+  await chooseMonth(page);
   await doneWith(page, '1 added');
   assert.ok(!popup || popup.isClosed() || await popup.isHidden('#handoff-ask').catch(() => true), 'asked again');
   await context.close();
@@ -309,5 +321,37 @@ test('an outdated bookmark fills nothing and says to drag it again', async () =>
   await popup.waitForSelector('#handoff-outdated:not([hidden])');
   await page.waitForSelector('#pedal-pay-message:has-text("out of date")');
   assert.equal(await page.evaluate(() => window.fake.records.length), 1);
+  await context.close();
+});
+
+test('the popup asks which month: up to three months with rides, the suggested one picked', async () => {
+  const context = await newContext({ ...ride(['2026-09-01', '2026-10-05', '2026-10-06', '2026-11-16', '2026-11-17']), '2026-08-03': true });
+  const page = await clickAndAllow(context, null, { choose: false });
+  await page.waitForSelector('#pedal-pay-go');
+  const options = await page.$$eval('#pedal-pay-panel [data-month]', els => els.map(e => [e.dataset.month, e.getAttribute('aria-checked'), e.textContent.replace(/\s+/g, ' ').trim()]));
+  assert.deepEqual(options, [
+    ['2026-11', 'true', 'November 2026 2 rides · 36 km'],
+    ['2026-10', 'false', 'October 2026 2 rides · 36 km'],
+    ['2026-09', 'false', 'September 2026 1 ride · 18 km'],
+  ]);
+  assert.match(await page.textContent('#pedal-pay-go'), /Add November to ERPx/);
+  await context.close();
+});
+
+test('choosing another month fills that month', async () => {
+  const context = await newContext(ride(['2026-10-05', '2026-10-06', '2026-11-16']));
+  const page = await clickAndAllow(context, () => { window.fake.records.length = 0; }, { choose: false });
+  await chooseMonth(page, '2026-10');
+  await doneWith(page, '2 added');
+  assert.deepEqual(await lines(page), ['5:FIETSVG:18', '6:FIETSVG:18']);
+  assert.equal(await page.evaluate(() => window.fake.purpose.value), 'Fietsvergoeding oktober 2026');
+  await context.close();
+});
+
+test('without any rides in the app, the popup says so', async () => {
+  const context = await newContext({ '2026-11-18': false });
+  const page = await clickAndAllow(context, null, { choose: false });
+  await page.waitForSelector('#pedal-pay-message:has-text("No rides")');
+  assert.equal(await page.locator('#pedal-pay-go').count(), 0);
   await context.close();
 });

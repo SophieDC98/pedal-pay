@@ -19,9 +19,11 @@ ERPx (their amount divided by their km); the app keeps it for an allowed site,
 so its amounts match what ERPx pays. Until then the app uses 0.36, and setup
 does not ask for it.
 
-The app is the only place where days are checked. The bookmark takes one
-month, the previous one before the 15th and the current one from the 15th,
-and makes ERPx match the app: it adds the rides that have no bike allowance
+The app is the only place where days are checked. The bookmark first asks
+which month to add: up to three recent months with rides, newest first, with
+the month the 15th rule suggests (the previous one before the 15th, the
+current one from the 15th) already picked. It then makes ERPx match the app
+for that month: it adds the rides that have no bike allowance
 line and removes the bike allowance lines that are not rides. A calendar to
 review the days inside ERPx was tried first and dropped: it repeated the
 app's calendar, and changes made there had to be sent back to the app.
@@ -31,9 +33,9 @@ train or parking line on the same day is left alone. If the lines in ERPx
 cannot be read at all, nothing is changed.
 
 A small popup shows what it does, for example "Adding 12 days of November to
-ERPx · removing 1". The logo bike rides along a little road towards a finish
-flag with its wheels turning, the km being claimed count up underneath, and a
-Stop button halts after the current day. It closes itself when done. When
+ERPx · removing 1". A bike rides along a road towards the red VIVES smile,
+the days and km count up underneath, and a Stop button halts after the
+current day. It closes itself when done. When
 the app shares no rides (the user said no, the app is not set up in that
 browser, or the small window could not open), the popup explains what to do
 and changes nothing. The bookmark waits up to two minutes for an answer in

@@ -6,14 +6,11 @@
 const PANEL_ID = 'pedal-pay-panel';
 const STYLE_ID = 'pedal-pay-style';
 const MONTH_NAME = new Intl.DateTimeFormat('en-GB', { month: 'long' });
-const LOGO = '<svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#D4471F"/><g transform="translate(0 -7)"><g fill="none" stroke="#FFC93C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="40" r="9"/><path d="M18 40 27 27h13l5 13M27 27l4 13H18M31 40l9-13"/></g><circle cx="46" cy="40" r="10" fill="#FFC93C"/></g></svg>';
+const MONTH_YEAR = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
 
-// The logo's bike, riding to the right, with wheels that turn; it takes the
-// text colour.
-const RIDER = '<svg viewBox="8 18 50 34" width="40" height="27" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">'
-  + '<g class="pp-wheel"><circle cx="18" cy="40" r="9"/><path d="M18 31v18M9 40h18" stroke-width="2"/></g>'
-  + '<path d="M18 40 27 27h13l5 13M27 27l4 13H18M31 40l9-13M24 22h6M40 27l-2-6h5"/></g>'
-  + '<g class="pp-wheel"><circle cx="46" cy="40" r="10" fill="#FFC93C" stroke="currentColor" stroke-width="3"/><path d="M46 32v16M38 40h16" stroke="currentColor" stroke-width="2"/></g></svg>';
+// A plain outline bike riding to the right; it takes the text colour.
+const RIDER = '<svg viewBox="8 18 50 34" width="38" height="26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'
+  + '<circle cx="18" cy="40" r="9"/><circle cx="46" cy="40" r="9"/><path d="M18 40 27 27h13l5 13M27 27l4 13H18M31 40l9-13M24 22h6M40 27l-2-6h5"/></g></svg>';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -245,45 +242,49 @@ function requestRides() {
 const WHY_NOT = {
   'refused': 'You chose not to share your Pedal Pay rides with this site. To fill ERPx, click the bookmark again and choose Allow.',
   'not-set-up': "Pedal Pay isn't set up in this browser yet. Open Pedal Pay, enter your km per ride, then click the bookmark again.",
-  'outdated': 'This bookmark is out of date. Open Pedal Pay, go to ⚙ Settings and drag the fill bookmark to your favourites bar again.',
+  'outdated': 'This bookmark is out of date. Open Pedal Pay, go to Settings and drag the fill bookmark to your favourites bar again.',
   'no-answer': "Pedal Pay's small window could not open or did not answer. Allow pop-ups for this site, then click the bookmark again.",
 };
 
 /////////////////////////////////////////////////////////////
-// The popup
+// The popup, in the VIVES house style
 /////////////////////////////////////////////////////////////
 
 const STYLE = `
-#${PANEL_ID}{--pp-bg:#FFF8F3;--pp-ink:#2B1A14;--pp-muted:#7A6359;--pp-line:#EFDCD2;--pp-brand:#D4471F;--pp-on-brand:#FFFFFF;--pp-track:#EFE3DB;
-  position:fixed;top:min(80px,6vh);right:20px;z-index:999999;width:340px;max-width:calc(100vw - 40px);border-radius:16px;overflow:hidden;
-  background:var(--pp-bg);color:var(--pp-ink);box-shadow:0 10px 30px rgba(0,0,0,.25);font:14px/1.4 "Fredoka","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-@media (prefers-color-scheme: dark){#${PANEL_ID}{--pp-bg:#151B2E;--pp-ink:#EDF0F8;--pp-muted:#A3ABC6;--pp-line:#2D375A;--pp-brand:#FF8A4C;--pp-on-brand:#151B2E;--pp-track:#262F4D}}
+#${PANEL_ID}{--pp-bg:#FFFFFF;--pp-ink:#1E1E1E;--pp-muted:#666666;--pp-line:#CCCCCC;--pp-red:#E00020;--pp-track:#999999;
+  position:fixed;top:min(80px,6vh);right:20px;z-index:999999;width:360px;max-width:calc(100vw - 40px);max-height:calc(100vh - min(80px,6vh) - 16px);overflow:auto;
+  background:var(--pp-bg);color:var(--pp-ink);border:1px solid #1E1E1E;font:15px/1.5 "Poppins",Arial,sans-serif;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme: dark){#${PANEL_ID}{--pp-bg:#1E1E1E;--pp-ink:#FFFFFF;--pp-muted:#CCCCCC;--pp-line:#333333;--pp-track:#666666;border-color:#666666}}
 #${PANEL_ID} *{box-sizing:border-box;font:inherit;color:inherit}
-#${PANEL_ID} .pp-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#D4471F;color:#fff;font-weight:600;cursor:move}
-@media (prefers-color-scheme: dark){#${PANEL_ID} .pp-bar{background:#1E2640;color:var(--pp-ink);border-bottom:1px solid var(--pp-line)}}
-#${PANEL_ID} .pp-bar span{flex:1}
-#${PANEL_ID} button{cursor:pointer;border:0;background:none;padding:0}
-#${PANEL_ID} .pp-x{font-size:18px;line-height:1;padding:2px 6px}
-#${PANEL_ID} .pp-body{padding:16px;display:flex;flex-direction:column;gap:12px}
-#${PANEL_ID} .pp-message{margin:0;font-weight:600;font-size:15px;text-wrap:balance}
-#${PANEL_ID} .pp-road{position:relative;height:42px}
-#${PANEL_ID} .pp-asphalt{position:absolute;left:0;right:24px;bottom:4px;height:14px;border-radius:7px;background:var(--pp-track);overflow:hidden}
-#${PANEL_ID} .pp-asphalt::after{content:"";position:absolute;left:6px;right:6px;top:6px;border-top:2px dashed var(--pp-line)}
-#${PANEL_ID} .pp-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:7px;background:var(--pp-brand);z-index:1;transition:width .3s ease}
-#${PANEL_ID} .pp-flag{position:absolute;right:0;bottom:2px;font-size:20px;line-height:1}
-#${PANEL_ID} .pp-bike{position:absolute;bottom:9px;left:0;transform:translateX(-50%);line-height:0;color:var(--pp-ink);z-index:2;transition:left .3s ease}
-#${PANEL_ID} .pp-wheel{transform-box:fill-box;transform-origin:center;animation:pp-spin .6s linear infinite}
-#${PANEL_ID} .pp-road.pp-still .pp-wheel{animation:none}
-@keyframes pp-spin{to{transform:rotate(360deg)}}
-#${PANEL_ID} .pp-km{display:flex;align-items:baseline;justify-content:center;gap:2px;margin:0;white-space:pre}
-#${PANEL_ID} .pp-km b{font-size:14px;font-weight:600;color:var(--pp-brand)}
-#${PANEL_ID} .pp-km small{font-size:14px;color:var(--pp-muted)}
-#${PANEL_ID} .pp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--pp-muted);font-size:13px}
-#${PANEL_ID} .pp-stop{padding:6px 14px;border-radius:999px;border:2px solid var(--pp-brand);color:var(--pp-brand);font-weight:600}
+#${PANEL_ID} .pp-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#1E1E1E;color:#FFFFFF;font-weight:700;cursor:move}
+@media (prefers-color-scheme: dark){#${PANEL_ID} .pp-bar{border-bottom:1px solid #333333}}
+#${PANEL_ID} .pp-bar i{font-style:normal;color:#E00020}
+#${PANEL_ID} button{cursor:pointer;border:0;background:none;padding:0;border-radius:0}
+#${PANEL_ID} button:focus-visible{outline:3px solid var(--pp-ink);outline-offset:2px}
+#${PANEL_ID} .pp-bar button:focus-visible{outline-color:#FFFFFF}
+#${PANEL_ID} .pp-x{font-size:18px;line-height:1;padding:4px 6px;font-weight:400}
+#${PANEL_ID} .pp-body{padding:16px;display:flex;flex-direction:column;gap:10px}
+#${PANEL_ID} .pp-message{margin:0;font-weight:600;font-size:16px}
+#${PANEL_ID} .pp-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 0;border-bottom:1px solid var(--pp-line);text-align:left}
+#${PANEL_ID} .pp-opt:last-child{border-bottom:0}
+#${PANEL_ID} .pp-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--pp-ink);flex:none;position:relative}
+#${PANEL_ID} .pp-opt[aria-checked="true"] .pp-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--pp-red)}
+#${PANEL_ID} .pp-opt b{flex:1;font-weight:600}
+#${PANEL_ID} .pp-opt small,#${PANEL_ID} .pp-fine,#${PANEL_ID} .pp-row{font-family:"Barlow Condensed","Arial Narrow",sans-serif;color:var(--pp-muted)}
+#${PANEL_ID} .pp-opt small{font-size:15px}
+#${PANEL_ID} .pp-go{width:100%;min-height:42px;margin-top:4px;background:#E00020;border:2px solid #E00020;color:#FFFFFF;font-weight:600}
+#${PANEL_ID} .pp-fine{margin:0;font-size:14px}
+#${PANEL_ID} .pp-road{position:relative;height:40px}
+#${PANEL_ID} .pp-line{position:absolute;left:0;right:22px;bottom:9px;height:2px;background:var(--pp-track)}
+#${PANEL_ID} .pp-fill{position:absolute;left:0;bottom:7px;height:6px;width:0;background:#E00020;transition:width .3s ease}
+#${PANEL_ID} .pp-finish{position:absolute;right:0;bottom:4px;width:22px;height:11px;border:4px solid #E00020;border-top:0;border-radius:0 0 11px 11px}
+#${PANEL_ID} .pp-bike{position:absolute;bottom:10px;left:0;transform:translateX(-50%);line-height:0;transition:left .3s ease}
+#${PANEL_ID} .pp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px}
+#${PANEL_ID} .pp-row b{font-family:"Poppins",Arial,sans-serif;font-weight:600;color:var(--pp-ink)}
+#${PANEL_ID} .pp-stop{min-height:42px;padding:6px 18px;border:2px solid var(--pp-ink);font-weight:600;font-family:"Poppins",Arial,sans-serif;color:var(--pp-ink)}
 #${PANEL_ID} .pp-stop:disabled{opacity:.5;cursor:default}
-#${PANEL_ID} .pp-status{margin:0;font-weight:600;color:var(--pp-brand)}
-#${PANEL_ID} button:focus-visible{outline:2px solid #FFC93C;outline-offset:2px}
-@media (prefers-reduced-motion: reduce){#${PANEL_ID} .pp-fill,#${PANEL_ID} .pp-bike{transition:none}#${PANEL_ID} .pp-wheel{animation:none}}
+#${PANEL_ID} .pp-status{margin:0;font-weight:600}
+@media (prefers-reduced-motion: reduce){#${PANEL_ID} .pp-fill,#${PANEL_ID} .pp-bike{transition:none}}
 `;
 
 function closePanel() {
@@ -330,17 +331,17 @@ function openPanel() {
   const style = el('style', { id: STYLE_ID });
   style.textContent = STYLE;
   document.head.append(style);
-  if (!document.querySelector('link[href*="family=Fredoka"]')) {
+  if (!document.querySelector('link[href*="family=Poppins"]')) {
     // no-referrer: Google must not learn the ERPx address from this request.
-    document.head.append(el('link', { rel: 'stylesheet', referrerpolicy: 'no-referrer', href: 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap' }));
+    document.head.append(el('link', { rel: 'stylesheet', referrerpolicy: 'no-referrer', href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500&display=swap' }));
   }
   const panel = el('div', { id: PANEL_ID, role: 'dialog', 'aria-label': 'Pedal Pay' });
   const bar = el('div', { class: 'pp-bar' });
-  bar.innerHTML = LOGO;
-  bar.append(el('span', {}, 'Pedal Pay'));
+  const name = el('span', {}, 'Pedal Pay');
+  name.append(el('i', {}, '.'));
   const close = el('button', { class: 'pp-x', type: 'button', 'aria-label': 'Close' }, '✕');
   close.addEventListener('click', closePanel);
-  bar.append(close);
+  bar.append(name, close);
   const body = el('div', { class: 'pp-body' });
   body.append(el('p', { class: 'pp-message', id: 'pedal-pay-message', role: 'status' }, 'Getting your rides from Pedal Pay…'));
   panel.append(bar, body);
@@ -354,25 +355,64 @@ function say(body, text) {
 }
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const kmText = n => (Math.round(n * 100) / 100).toLocaleString('nl-BE');
+const monthKey = c => `${c.year}-${String(c.month0 + 1).padStart(2, '0')}`;
 
-async function run(body, data) {
+// First: which month? Up to three months with rides, the suggested one picked.
+function run(body, data) {
   if (data.refused) return say(body, WHY_NOT[data.refused]);
   if (!data.kmPerRide) return say(body, 'Set your km per ride in Pedal Pay first, then click the bookmark again.');
-
-  const todayKey = window.__pedalPayToday || data.today || toKey(new Date());
-  const { year, month0 } = defaultMonth(todayKey);
-  const monthName = MONTH_NAME.format(new Date(year, month0, 1));
   let bikeDays;
   try {
     bikeDays = ERPx.existingDates();
   } catch {
     return say(body, 'Open your expense claim in ERPx first, then click the bookmark again.');
   }
+  const todayKey = window.__pedalPayToday || data.today || toKey(new Date());
+  const choices = monthChoices(data.rides, todayKey);
+  if (!choices.length) return say(body, 'No rides in Pedal Pay yet. Mark the days you biked in the app first.');
+
+  let picked = choices.findIndex(c => c.picked);
+  body.replaceChildren(el('p', { class: 'pp-message', id: 'pedal-pay-message' }, 'Which month do you want to add?'));
+  const group = el('div', { role: 'radiogroup', 'aria-labelledby': 'pedal-pay-message' });
+  const go = el('button', { class: 'pp-go', id: 'pedal-pay-go', type: 'button' });
+  const options = choices.map((c, i) => {
+    const opt = el('button', { class: 'pp-opt', type: 'button', role: 'radio', 'data-month': monthKey(c) });
+    opt.append(el('span', { class: 'pp-radio' }), el('b', {}, MONTH_YEAR.format(new Date(c.year, c.month0, 1))), document.createTextNode(' '),
+      el('small', {}, `${plural(c.rides, 'ride')} · ${kmText(c.rides * data.kmPerRide)} km`));
+    opt.addEventListener('click', () => { picked = i; mark(); });
+    opt.addEventListener('keydown', e => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      picked = (picked + step + choices.length) % choices.length;
+      mark();
+      options[picked].focus();
+    });
+    return opt;
+  });
+  function mark() {
+    options.forEach((o, i) => {
+      o.setAttribute('aria-checked', String(i === picked));
+      o.tabIndex = i === picked ? 0 : -1;
+    });
+    go.textContent = `Add ${MONTH_NAME.format(new Date(choices[picked].year, choices[picked].month0, 1))} to ERPx`;
+  }
+  group.append(...options);
+  mark();
+  go.addEventListener('click', () => fill(body, data, bikeDays, choices[picked]));
+  body.append(group, go, el('p', { class: 'pp-fine' }, "ERPx is made to match the app for that month: missing rides are added, bike lines that aren't rides are removed."));
+  go.focus();
+}
+
+// Then: make ERPx match the app for that month, a bike riding to the smile.
+async function fill(body, data, bikeDays, { year, month0 }) {
+  const monthName = MONTH_NAME.format(new Date(year, month0, 1));
   const plan = planMonth(data.rides, bikeDays, year, month0);
   const total = plan.add.length + plan.remove.length;
   if (total === 0) {
     say(body, `${monthName} is already up to date in ERPx.`);
-    body.append(el('p', { class: 'pp-status', id: 'pedal-pay-status' }, `✅ ${monthName} is already up to date in ERPx.`));
+    body.append(el('p', { class: 'pp-status', id: 'pedal-pay-status' }, `${monthName} is already up to date in ERPx.`));
     setTimeout(closePanel, 4000);
     return;
   }
@@ -381,44 +421,39 @@ async function run(body, data) {
   if (plan.add.length) parts.push(`Adding ${plural(plan.add.length, 'day')} of ${monthName} to ERPx`);
   if (plan.remove.length) parts.push(plan.add.length ? `removing ${plan.remove.length}` : `Removing ${plural(plan.remove.length, 'day')} of ${monthName} from ERPx`);
   say(body, parts.join(' · '));
-  // A road with a finish flag; the bike rides along it with turning wheels,
-  // and the km being claimed count up underneath.
-  const road = el('div', { class: 'pp-road', id: 'pedal-pay-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': '0' });
-  const asphalt = el('div', { class: 'pp-asphalt' });
-  const fill = el('div', { class: 'pp-fill' });
-  asphalt.append(fill);
-  const flag = el('div', { class: 'pp-flag', 'aria-hidden': 'true' }, '🏁');
+  const road = el('div', { class: 'pp-road', id: 'pedal-pay-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': '0', 'aria-label': 'Progress' });
+  const fillBar = el('div', { class: 'pp-fill' });
   const bike = el('div', { class: 'pp-bike', 'aria-hidden': 'true' });
   bike.innerHTML = RIDER;
-  road.append(asphalt, flag, bike);
-  const totalKm = Math.round(plan.add.length * data.kmPerRide * 100) / 100;
-  const kmLine = el('p', { class: 'pp-km', id: 'pedal-pay-km' });
-  const kmDone = el('b', {}, '0');
-  kmLine.append(kmDone, el('small', {}, ` of ${totalKm.toLocaleString('en-GB')} km`));
-  kmLine.hidden = plan.add.length === 0;
+  road.append(el('div', { class: 'pp-line' }), fillBar, el('div', { class: 'pp-finish', title: 'Finish' }), bike);
+  const totalKm = plan.add.length * data.kmPerRide;
   const row = el('div', { class: 'pp-row' });
-  const count = el('span', {}, `0 of ${total}`);
+  const count = el('b', {}, '0');
+  const counts = el('span', { id: 'pedal-pay-count' });
+  const kmLine = el('span', { id: 'pedal-pay-km' }, `0 of ${kmText(totalKm)} km`);
+  counts.append(count, document.createTextNode(` of ${plural(total, 'day')}`));
+  if (plan.add.length) counts.append(document.createTextNode(' · '), kmLine);
   const stop = el('button', { class: 'pp-stop', id: 'pedal-pay-stop', type: 'button' }, 'Stop');
-  row.append(count, stop);
+  row.append(counts, stop);
   const status = el('p', { class: 'pp-status', id: 'pedal-pay-status', role: 'status' });
-  body.append(road, kmLine, row, status);
+  body.append(road, row, status);
 
   let stopping = false;
   stop.addEventListener('click', () => { stopping = true; stop.disabled = true; stop.textContent = 'Stopping…'; });
   let done = 0;
-  const step = () => {
-    done++;
-    const pct = (done / total) * 100;
-    fill.style.width = `${pct}%`;
-    bike.style.left = `calc((100% - 24px) * ${done / total})`;
-    road.setAttribute('aria-valuenow', String(done));
-    kmDone.textContent = (Math.round(added * data.kmPerRide * 100) / 100).toLocaleString('en-GB');
-    count.textContent = `${done} of ${total}`;
-  };
   let added = 0;
   let removed = 0;
+  const step = () => {
+    done++;
+    const share = done / total;
+    fillBar.style.width = `calc((100% - 22px) * ${share})`;
+    bike.style.left = `calc((100% - 22px) * ${share})`;
+    road.setAttribute('aria-valuenow', String(done));
+    count.textContent = String(done);
+    kmLine.textContent = `${kmText(added * data.kmPerRide)} of ${kmText(totalKm)} km`;
+  };
   const tally = () => [added ? `${added} added` : '', removed ? `${removed} removed` : ''].filter(Boolean).join(', ') || 'nothing changed';
-  const finish = text => { stop.remove(); road.classList.add('pp-still'); status.textContent = text; };
+  const finish = text => { stop.remove(); status.textContent = text; };
 
   try { ERPx.setTravelPurpose(travelPurpose(year, month0)); } catch { /* optional field */ }
   const work = [...plan.remove.map(key => ['remove', key]), ...plan.add.map(key => ['add', key])];
@@ -432,7 +467,7 @@ async function run(body, data) {
     }
     step();
   }
-  finish(`✅ ${tally()}. Check and submit the claim in ERPx.`);
+  finish(`${tally()[0].toUpperCase()}${tally().slice(1)}. Check and submit the claim in ERPx.`);
   setTimeout(closePanel, 5000);
 }
 

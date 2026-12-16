@@ -25,26 +25,28 @@ sign in to Windows:
 3. Switch on **Start app when you sign in**.
 
 On workdays (Monday to Friday, not on Belgian public holidays) it asks
-"Biked to work today?" at 09:00, in a strip over the app and with a
+"Biked to work today?" at 09:00, in a black band at the top of the app and with a
 notification. If your PC starts later, it asks as soon as it opens. Change the
-time under ⚙ **Ask me at**. A day you don't answer counts as no ride; tap it in
+time under Settings → **Ask me at**. A day you don't answer counts as no ride; tap it in
 the calendar to change it.
 
 ## Claim your rides in ERPx
 
-1. In Pedal Pay, open ⚙ and drag the **🚲 Fill bike days in ERPx** button to
+1. In Pedal Pay, open Settings and drag the **Fill bike days in ERPx** button to
    your favourites bar. (Edge shows a globe next to it; bookmarks like this
    cannot have their own icon.)
 2. Check the month in Pedal Pay's calendar: that's what will be claimed.
 3. Open your expense claim in ERPx and click the favourite.
 4. The first time, a small Pedal Pay window asks whether to share your rides
    with that ERPx site. Click **Allow**; it remembers this in your browser only.
-5. A small popup says what it does, for example **Adding 12 days of November
-   to ERPx · removing 1**, while a bike rides along the progress bar. It takes
-   last month before the 15th and this month from the 15th, adds your rides
+5. A small popup asks **Which month do you want to add?** It lists up to
+   three recent months with rides; last month is picked before the 15th, this
+   month from the 15th. Click **Add … to ERPx**.
+6. The popup says what it does, for example **Adding 12 days of November to
+   ERPx · removing 1**, while a bike rides to the red smile. It adds your rides
    and removes bike allowance lines for days that aren't rides in Pedal Pay.
    **Stop** halts after the current day.
-6. When it's done, the popup closes. Check and submit the claim in ERPx
+7. When it's done, the popup closes. Check and submit the claim in ERPx
    yourself.
 
 If you click **Don't allow**, or Pedal Pay isn't set up in this browser, the
@@ -52,12 +54,14 @@ popup explains what to do and changes nothing.
 
 ## Good to know
 
-- ⚙ Settings shows the app's version, for example `Version 2026.11.24 ·
+- The overview shows this month's money and what it buys at VIVES (click the
+  sentence for another treat), or this year's money month by month.
+- Settings shows the app's version, for example `Version 2026.12.16 ·
   a1b2c3d4`. The second part identifies the fill bookmark's code.
 - After an update, an old fill bookmark says it is out of date: drag it again
-  from ⚙ Settings and delete the old one.
-- Change your km per ride, rate per km or reminder time with the ⚙ button.
-  Changes are saved as you type; close Settings with ✕.
+  from Settings and delete the old one.
+- Change your km per ride, rate per km or reminder time under Settings.
+  Changes are saved as you type; close Settings with Close.
 - Your rides are stored only in this browser, on this PC. Clearing Edge's site
   data for Pedal Pay removes them, and the sites you allowed.
 - Only the days you biked and your km per ride are ever shared, and only with

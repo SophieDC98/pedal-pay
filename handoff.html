@@ -7,14 +7,13 @@
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Barlow+Condensed:wght@400;500&display=swap">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./src/handoff.js"></script>
 </head>
 <body>
   <header class="bar">
-    <img src="./icons/icon.svg" alt="" width="28" height="28">
-    <span class="bar-title">Pedal Pay</span>
+    <span class="word">Pedal Pay<i>.</i></span>
   </header>
   <main>
     <section id="handoff-wait" class="view">
@@ -22,22 +21,22 @@
     </section>
     <section id="handoff-ask" class="view" hidden>
       <h1>Share your rides with ERPx?</h1>
-      <p class="hint small"><span id="handoff-host"></span> · only your bike days and km · asked once</p>
-      <div class="form-buttons">
-        <button id="handoff-allow" class="primary" type="button">Allow</button>
-        <button id="handoff-deny" class="secondary" type="button">Don't allow</button>
+      <p class="hint"><span id="handoff-host"></span> · only your bike days and km · asked once</p>
+      <div class="btns handoff-btns">
+        <button id="handoff-allow" class="btn" type="button">Allow</button>
+        <button id="handoff-deny" class="btn ghost" type="button">Don't allow</button>
       </div>
     </section>
     <section id="handoff-setup" class="view" hidden>
-      <h1>Pedal Pay isn't set up here yet</h1>
+      <h1>Pedal Pay isn't set up here yet<i>.</i></h1>
       <p class="hint">Open Pedal Pay in this browser first and enter your km per ride. Then click the fill bookmark again.</p>
     </section>
     <section id="handoff-outdated" class="view" hidden>
-      <h1>This bookmark is out of date</h1>
-      <p class="hint">Open Pedal Pay, go to ⚙ Settings and drag <b>🚲 Fill bike days in ERPx</b> to your favourites bar again. Then delete the old one and click the new one.</p>
+      <h1>This bookmark is out of date<i>.</i></h1>
+      <p class="hint">Open Pedal Pay, go to Settings and drag <b>Fill bike days in ERPx</b> to your favourites bar again. Then delete the old one and click the new one.</p>
     </section>
     <section id="handoff-alone" class="view" hidden>
-      <h1>Nothing to do here</h1>
+      <h1>Nothing to do here<i>.</i></h1>
       <p class="hint">This window opens from the fill bookmark on the ERPx expense page.</p>
     </section>
   </main>

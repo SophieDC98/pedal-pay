@@ -49,9 +49,14 @@ An ERPx site the user let the app share their rides with, asked once per site.
 _Avoid_: trusted domain, whitelist
 
 **Fill popup**:
-The small window the fill bookmark shows inside ERPx while it adds and
-removes allowance lines, with a progress bar.
+The small window the fill bookmark shows inside ERPx: it asks which month to
+add, then shows the lines being added and removed on a progress road.
 _Avoid_: review panel, generator
+
+**VIVES treat**:
+What the month's money buys at VIVES, such as sandwiches, a meal at The Cube
+or a VIVES hoodie, shown in one sentence on the overview.
+_Avoid_: reward, equivalent
 
 **Streak**:
 The number of days in a row with a ride, counting back from today. A weekend

@@ -218,6 +218,10 @@ form > .btn { margin-top: 18px; align-self: flex-start; }
 .key.holiday { background: var(--holiday); border: 1px solid var(--g40); }
 .key.today { border: 2px solid var(--ink); }
 
+/* ---------- the small Pedal Pay window ---------- */
+.handoff-btns { margin-top: 10px; }
+.btn:disabled { opacity: .45; cursor: default; }
+
 /* ---------- settings ---------- */
 .bookmark-link {
   align-self: flex-start;
