@@ -12,6 +12,28 @@ export function defaultMonth(todayKey) {
   return { year: date.getFullYear(), month0: date.getMonth() };
 }
 
+// The months the fill bookmark offers: up to three months with rides, newest
+// first, none after today's month. The month the 15th rule suggests is picked
+// when it has rides, otherwise the newest.
+export function monthChoices(rides, todayKey) {
+  const thisMonth = todayKey.slice(0, 7);
+  const counts = new Map();
+  for (const key of rides) {
+    const month = key.slice(0, 7);
+    if (month <= thisMonth) counts.set(month, (counts.get(month) || 0) + 1);
+  }
+  const months = [...counts.keys()].sort().reverse().slice(0, 3);
+  const suggested = defaultMonth(todayKey);
+  const suggestedKey = `${suggested.year}-${String(suggested.month0 + 1).padStart(2, '0')}`;
+  const pick = months.includes(suggestedKey) ? suggestedKey : months[0];
+  return months.map(month => ({
+    year: Number(month.slice(0, 4)),
+    month0: Number(month.slice(5, 7)) - 1,
+    rides: counts.get(month),
+    picked: month === pick,
+  }));
+}
+
 // What the fill bookmark does to one month so ERPx matches the app: add the
 // rides ERPx lacks, remove the bike lines that are not rides.
 export function planMonth(rides, bikeDays, year, month0) {
