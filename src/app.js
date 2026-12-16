@@ -2,7 +2,8 @@
 
 import { toKey, fromKey, monthDays } from './dates.js';
 import { STORAGE_KEY, loadState, saveState, setAnswer, clearAnswer, isSetUp, parseDecimal } from './store.js';
-import { totals, streak, promptDue, needsPrompt, formatEuros } from './stats.js';
+import { totals, monthlyTotals, streak, promptDue, needsPrompt, formatEuros } from './stats.js';
+import { TREATS, treatMessage } from './treats.js';
 import { bookmarkUrl, sourceHash, fetchBookmarkSources } from './bookmark.js';
 import { VERSION } from './version.js';
 
@@ -16,6 +17,9 @@ function on(id, type, fn) {
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 const views = ['setup', 'main', 'settings'];
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const monthOnly = new Intl.DateTimeFormat('en-GB', { month: 'long' });
+const MONTH_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const SMILE = '<svg width="22" height="11" viewBox="0 0 22 11" aria-hidden="true"><path d="M2 0a9 9 0 0 0 18 0" fill="none" stroke="#E00020" stroke-width="4"/></svg>';
 const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SAVED_MS = 900;
@@ -25,6 +29,9 @@ let scope = 'month';
 let shown = null; // { year, month0 } of the calendar
 let lastDay = null; // the day the screens were last set up for
 let savedTimer = null;
+// Which VIVES treat the month's money is shown in; a new one on opening, on
+// switching to this month and on a click, never by itself.
+let treatIndex = Math.floor(Math.random() * TREATS.length);
 
 // The browser tests pin the date and time with 'pedal-pay-today' and 'pedal-pay-now'.
 function pinned(key) {
@@ -106,6 +113,17 @@ function answer(ride) {
   }, SAVED_MS);
 }
 
+const kmText = n => n.toLocaleString('nl-BE');
+const ridesText = n => `${n} ${n === 1 ? 'ride' : 'rides'}`;
+const escapeHtml = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// The money in big type: a small euro sign, then the amount the Belgian way.
+function showMoney(euros) {
+  const text = formatEuros(euros);
+  $('stat-euros').innerHTML = `<small>€</small>${escapeHtml(text.slice(1))}`;
+  $('stat-euros').setAttribute('aria-label', text);
+}
+
 function renderMain() {
   const todayKey = today();
   const year = scope === 'year' ? fromKey(todayKey).getFullYear() : shown.year;
@@ -113,14 +131,60 @@ function renderMain() {
 
   $('scope-month').setAttribute('aria-pressed', String(scope === 'month'));
   $('scope-year').setAttribute('aria-pressed', String(scope === 'year'));
-  $('stat-km').innerHTML = `${sum.km.toLocaleString('en-GB')}<small>km</small>`;
-  $('stat-euros').textContent = formatEuros(sum.euros);
+  showMoney(sum.euros);
+  $('stat-period').textContent = scope === 'year'
+    ? `earned in ${year}`
+    : `earned in ${monthOnly.format(new Date(shown.year, shown.month0, 1))}`;
+  $('stat-km').textContent = kmText(sum.km);
+  $('stat-rides').textContent = ridesText(sum.rides);
+
+  $('treat').hidden = scope !== 'month';
+  if (scope === 'month') renderTreat(sum.euros);
+  $('year-chart').hidden = scope !== 'year';
+  if (scope === 'year') renderYear(year, todayKey);
+
   const n = streak(state, todayKey);
-  $('stat-streak').textContent = `🔥 ${n}-day streak`;
-  $('stat-streak').hidden = n === 0;
+  $('stat-streak').innerHTML = `${SMILE}${n} ${n === 1 ? 'day' : 'days'} in a row`;
+  $('stat-streak').hidden = n === 0 || scope !== 'month';
 
   $('month-label').textContent = monthName.format(new Date(shown.year, shown.month0, 1));
   renderCalendar(todayKey);
+}
+
+function renderTreat(euros) {
+  const { text, highlight } = treatMessage(euros, TREATS[treatIndex]);
+  const at = text.indexOf(highlight);
+  $('treat').innerHTML = `${escapeHtml(text.slice(0, at))}<b>${escapeHtml(highlight)}</b>${escapeHtml(text.slice(at + highlight.length))}`
+    + '<span class="next">Click for another</span>';
+}
+
+function nextTreat() {
+  treatIndex = (treatIndex + 1) % TREATS.length;
+}
+
+// Twelve columns: this month red, the others grey as context, future months
+// dashed. Each column says its amount when hovered or focused, and a hidden
+// table gives screen readers the same numbers.
+function renderYear(year, todayKey) {
+  const months = monthlyTotals(state, year);
+  const now = fromKey(todayKey);
+  const nowMonth = now.getFullYear() === year ? now.getMonth() : 11;
+  const future = i => now.getFullYear() === year && i > now.getMonth();
+  const max = Math.max(1, ...months.map(m => m.euros));
+  const names = months.map((_, i) => monthOnly.format(new Date(year, i, 1)));
+  const cols = months.map((m, i) => {
+    const label = future(i) ? `${names[i]}: still to come` : `${names[i]}: ${formatEuros(m.euros)}, ${kmText(m.km)} km`;
+    const height = future(i) ? 6 : Math.max(m.euros > 0 ? 4 : 1, Math.round(m.euros / max * 90));
+    const value = i === nowMonth ? `<span class="val" style="bottom:${height + 4}px">${formatEuros(m.euros)}</span>` : '';
+    const cls = `col${i === nowMonth ? ' now' : ''}${future(i) ? ' fut' : ''}`;
+    return `<div class="${cls}" tabindex="0" aria-label="${escapeHtml(label)}">${value}`
+      + `<div class="barcol" style="height:${height}px"></div><div class="tip" aria-hidden="true">${escapeHtml(label).replace(': ', ':<br>')}</div></div>`;
+  }).join('');
+  const letters = MONTH_LETTERS.map((l, i) => `<span${i === nowMonth ? ' class="now"' : ''}>${l}</span>`).join('');
+  const rows = months.map((m, i) => `<tr><th>${names[i]}</th><td>${future(i) ? 'still to come' : formatEuros(m.euros)}</td></tr>`).join('');
+  $('year-chart').innerHTML = `<h2>Your bike year</h2><div class="cols">${cols}</div>`
+    + `<div class="months" aria-hidden="true">${letters}</div>`
+    + `<table class="sr"><caption>Money earned per month in ${year}</caption>${rows}</table>`;
 }
 
 function renderCalendar(todayKey) {
@@ -211,7 +275,7 @@ async function buildFillBookmark() {
     const sources = await fetchBookmarkSources();
     const build = await sourceHash(sources);
     link.href = bookmarkUrl(sources, new URL('./', location.href).href, build);
-    link.textContent = '🚲 Fill bike days in ERPx';
+    link.textContent = 'Fill bike days in ERPx';
     $('app-version').textContent = `Version ${VERSION} · ${build}`;
   } catch {
     link.removeAttribute('href');
@@ -261,7 +325,8 @@ on('setup-form', 'submit', e => {
 on('prompt-yes', 'click', () => answer(true));
 on('prompt-no', 'click', () => answer(false));
 
-on('scope-month', 'click', () => { scope = 'month'; renderMain(); });
+on('scope-month', 'click', () => { if (scope !== 'month') nextTreat(); scope = 'month'; renderMain(); });
+on('treat', 'click', () => { nextTreat(); renderMain(); });
 on('scope-year', 'click', () => { scope = 'year'; renderMain(); });
 on('month-prev', 'click', () => moveMonth(-1));
 on('month-next', 'click', () => moveMonth(1));

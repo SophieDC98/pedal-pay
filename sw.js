@@ -1,10 +1,11 @@
 // Keeps Pedal Pay working offline and handles the morning notification's buttons.
-const CACHE = 'pedal-pay-v3';
+const CACHE = 'pedal-pay-v4';
 const FILES = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './handoff.html', './src/app.js', './src/dates.js', './src/store.js', './src/stats.js',
-  './src/handoff.js', './src/fill-logic.js', './src/bookmark.js', './src/version.js', './fill/panel.js',
+  './src/handoff.js', './src/fill-logic.js', './src/bookmark.js', './src/version.js', './src/treats.js', './fill/panel.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/vives-logo.svg', './icons/vives-logo-negative.svg',
 ];
 
 self.addEventListener('install', event => {

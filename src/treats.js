@@ -13,14 +13,16 @@ export const TREATS = [
   { one: 'VIVES high-vis jacket', many: 'VIVES high-vis jackets', price: 4.80 },
 ];
 
-// { count, text }: how many of the treat the money buys, as a sentence. Below
-// the price the sentence becomes a goal.
+// { count, text, highlight }: how many of the treat the money buys, as a
+// sentence, and the part of it to stand out. Below the price the sentence
+// becomes a goal.
 export function treatMessage(money, treat) {
-  if (!(money > 0)) return { count: 0, text: 'Your first ride buys a cupcake.' };
+  if (!(money > 0)) return { count: 0, text: 'Your first ride buys a cupcake.', highlight: 'a cupcake' };
   const count = Math.floor(Math.round(money * 100) / Math.round(treat.price * 100));
   if (count === 0) {
-    const short = Math.round((treat.price - money) * 100) / 100;
-    return { count, text: `${formatEuros(short)} more and that's a ${treat.one}.` };
+    const short = `${formatEuros(Math.round((treat.price - money) * 100) / 100)} more`;
+    return { count, text: `${short} and that's a ${treat.one}.`, highlight: short };
   }
-  return { count, text: `That's ${count} ${count === 1 ? treat.one : treat.many}, pedalled for.` };
+  const highlight = `${count} ${count === 1 ? treat.one : treat.many}`;
+  return { count, text: `That's ${highlight}, pedalled for.`, highlight };
 }

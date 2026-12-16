@@ -4,60 +4,67 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pedal Pay</title>
-  <meta name="theme-color" content="#D4471F">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1E1E1E" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Lora:ital,wght@1,400;1,500&family=Barlow+Condensed:wght@400;500&display=swap">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./src/app.js"></script>
 </head>
 <body>
   <header class="bar">
-    <img src="./icons/icon.svg" alt="" width="28" height="28">
-    <span class="bar-title">Pedal Pay</span>
-    <button id="open-settings" class="icon-button" type="button" aria-label="Settings" hidden>⚙</button>
+    <span class="word">Pedal Pay<i>.</i></span>
+    <button id="open-settings" class="textbtn" type="button" hidden>Settings</button>
   </header>
 
   <main>
     <p id="storage-warning" class="warning" role="alert" hidden>This browser is not letting Pedal Pay save. Your rides will not be kept after you close it.</p>
+
     <section id="setup" class="view" hidden>
-      <h1>Welcome to Pedal Pay</h1>
+      <h1>Welcome<i>.</i></h1>
       <p class="hint">How far is one ride to work? You can change it later in Settings.</p>
       <form id="setup-form" novalidate>
         <label for="setup-km">Km per ride</label>
         <input id="setup-km" inputmode="decimal" autocomplete="off" placeholder="18">
         <p class="field-error" id="setup-km-error" hidden></p>
-        <button id="setup-save" class="primary" type="submit">Start</button>
+        <button id="setup-save" class="btn" type="submit">Start</button>
       </form>
     </section>
 
-
     <section id="main" class="view" hidden>
-      <div class="numbers">
-        <div class="scope" role="group" aria-label="Show totals for">
-          <button id="scope-month" type="button" aria-pressed="true">This month</button>
-          <button id="scope-year" type="button" aria-pressed="false">This year</button>
-        </div>
-        <div id="stat-km" class="stat-km"></div>
-        <div id="stat-euros" class="stat-euros"></div>
-        <div id="stat-streak" class="stat-streak" hidden></div>
+      <div class="tabs" role="group" aria-label="Show totals for">
+        <button id="scope-month" type="button" aria-pressed="true">This month</button>
+        <button id="scope-year" type="button" aria-pressed="false">This year</button>
       </div>
+      <div class="money" id="stat-euros"></div>
+      <p class="sub"><span id="stat-period"></span> · <b><span id="stat-km"></span> km</b> in <span id="stat-rides"></span></p>
+      <button id="treat" class="treat" type="button" aria-live="polite" hidden></button>
+      <div id="year-chart" class="year" hidden></div>
+      <p id="stat-streak" class="streak" hidden></p>
+
       <div class="month-nav">
-        <button id="month-prev" class="icon-button" type="button" aria-label="Previous month">‹</button>
+        <button id="month-prev" class="arrow" type="button" aria-label="Previous month">‹</button>
         <h2 id="month-label"></h2>
-        <button id="month-next" class="icon-button" type="button" aria-label="Next month">›</button>
+        <button id="month-next" class="arrow" type="button" aria-label="Next month">›</button>
       </div>
       <div id="calendar" class="calendar"></div>
+      <p class="legend" aria-hidden="true">
+        <span><i class="key ride"></i>ride</span>
+        <span><i class="key day"></i>day</span>
+        <span><i class="key holiday"></i>holiday</span>
+        <span><i class="key today"></i>today</span>
+      </p>
     </section>
 
     <section id="settings" class="view" hidden>
       <div class="view-head">
-        <h1>Settings</h1>
-        <button id="settings-close" class="icon-button" type="button" aria-label="Close settings">✕</button>
+        <h1>Settings<i>.</i></h1>
+        <button id="settings-close" class="textbtn" type="button">Close</button>
       </div>
-      <p class="hint small">Changes are saved as you type.</p>
+      <p class="hint">Changes are saved as you type.</p>
       <form id="settings-form" novalidate>
         <label for="settings-km">Km per ride</label>
         <input id="settings-km" inputmode="decimal" autocomplete="off">
@@ -65,30 +72,39 @@
         <label for="settings-rate">Rate per km (€)</label>
         <input id="settings-rate" inputmode="decimal" autocomplete="off">
         <p class="field-error" id="settings-rate-error" hidden></p>
+        <p class="hint">Read from your ERPx claim by the fill bookmark.</p>
         <label for="settings-reminder">Ask me at</label>
         <input id="settings-reminder" type="time" step="60">
         <p class="field-error" id="settings-reminder-error" hidden></p>
-        <p class="hint small">On workdays. If your PC starts later, Pedal Pay asks as soon as it opens.</p>
+        <p class="hint">On workdays. If your PC starts later, Pedal Pay asks as soon as it opens.</p>
       </form>
-      <p class="hint">Your rides are stored only in this browser, on this PC.</p>
-      <p class="hint small" id="storage-kept"></p>
       <h2>Fill bookmark</h2>
-      <p class="hint">Drag this button to your favourites bar. Then click it on the ERPx expense page to fill in your rides.</p>
-      <a id="fill-bookmark-link" class="bookmark-link" href="#" draggable="true">🚲 Fill bike days in ERPx</a>
-      <p class="hint small" id="app-version"></p>
+      <p class="hint">Drag this to your favourites bar, then click it on the ERPx expense page.</p>
+      <a id="fill-bookmark-link" class="bookmark-link" href="#" draggable="true">Fill bike days in ERPx</a>
+      <p class="hint">Your rides are stored only in this browser, on this PC.</p>
+      <p class="hint" id="storage-kept"></p>
+      <div class="foot">
+        <p class="hint" id="app-version"></p>
+        <picture>
+          <source srcset="./icons/vives-logo-negative.svg" media="(prefers-color-scheme: dark)">
+          <img id="vives-logo" src="./icons/vives-logo.svg" alt="Hogeschool VIVES" width="190" height="68">
+        </picture>
+      </div>
     </section>
   </main>
 
   <div id="prompt" class="overlay" hidden>
     <div class="scrim"></div>
-    <div class="strip" role="dialog" aria-modal="true" aria-labelledby="prompt-question">
-      <img src="./icons/icon.svg" alt="" width="36" height="36">
-      <div id="prompt-ask" class="strip-ask">
-        <p class="strip-question"><span id="prompt-question">Biked to work today?</span><small id="prompt-date"></small></p>
-        <button id="prompt-yes" class="primary" type="button">Yes</button>
-        <button id="prompt-no" class="secondary" type="button">No</button>
+    <div class="band" role="dialog" aria-modal="true" aria-labelledby="prompt-question">
+      <div id="prompt-ask">
+        <p class="band-question" id="prompt-question">Biked to work today?</p>
+        <p class="band-date" id="prompt-date"></p>
+        <div class="btns">
+          <button id="prompt-yes" class="btn" type="button">Yes</button>
+          <button id="prompt-no" class="btn ghost" type="button">No</button>
+        </div>
       </div>
-      <p id="prompt-saved" class="saved" role="status" hidden>Saved ✓</p>
+      <p id="prompt-saved" class="band-question" role="status" hidden>Saved.</p>
     </div>
   </div>
 </body>

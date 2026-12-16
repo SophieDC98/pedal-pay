@@ -61,10 +61,10 @@ test('first run, prompt, main screen', async () => {
   await visible(page, '#prompt-saved');
   await visible(page, '#main');
   assert.match(await page.textContent('#stat-km'), /18/);
-  assert.match(await page.textContent('#stat-euros'), /€6\.48/);
+  assert.match(await page.textContent('#stat-euros'), /€6,48/);
   await page.click('#calendar [data-key="2026-11-16"]');
   assert.match(await page.textContent('#stat-km'), /36/);
-  assert.match(await page.textContent('#stat-streak'), /2-day streak/);
+  assert.match(await page.textContent('#stat-streak'), /2 days in a row/);
   await page.click('#scope-year');
   assert.match(await page.textContent('#stat-km'), /36/);
   assert.deepEqual(errors, []);
@@ -248,10 +248,10 @@ test('tapping a day on and off again leaves the streak as it was', async () => {
   // 17 ride, 16 unmarked workday: a 1-day streak
   const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-12': true, '2026-11-17': true }) });
   await visible(page, '#main');
-  assert.match(await page.textContent('#stat-streak'), /1-day streak/);
+  assert.match(await page.textContent('#stat-streak'), /1 day in a row/);
   await page.click('#calendar [data-key="2026-11-16"]');
   await page.click('#calendar [data-key="2026-11-16"]');
-  assert.match(await page.textContent('#stat-streak'), /1-day streak/);
+  assert.match(await page.textContent('#stat-streak'), /1 day in a row/);
   await context.close();
 });
 
@@ -342,7 +342,7 @@ test('the bookmark is named after what it does', async () => {
   const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
   await visible(page, '#main');
   await page.click('#open-settings');
-  assert.equal((await page.textContent('#fill-bookmark-link')).trim(), '🚲 Fill bike days in ERPx');
+  assert.equal((await page.textContent('#fill-bookmark-link')).trim(), 'Fill bike days in ERPx');
   await context.close();
 });
 
@@ -412,5 +412,40 @@ test('Settings shows the version and the bookmark fingerprint', async () => {
   await page.click('#open-settings');
   await page.waitForSelector('#app-version:has-text("·")');
   assert.match(await page.textContent('#app-version'), /^Version \d{4}\.\d{2}\.\d{2} · [0-9a-f]{8}$/);
+  await context.close();
+});
+
+test('this month shows what the money buys at VIVES, and a click shows another treat', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-16': true, '2026-11-17': true }) });
+  await visible(page, '#treat');
+  const first = await page.textContent('#treat');
+  assert.match(first, /pedalled for|more and that's a|first ride/);
+  assert.equal(await page.locator('#treat b').count(), 1);
+  await page.click('#treat');
+  assert.notEqual(await page.textContent('#treat'), first);
+  await context.close();
+});
+
+test('this year shows the year total and twelve month columns, this month in red', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-10-05': true, '2026-11-16': true, '2026-11-17': true }) });
+  await visible(page, '#main');
+  await page.click('#scope-year');
+  await visible(page, '#year-chart');
+  assert.equal(await page.isHidden('#treat'), true);
+  assert.equal(await page.locator('#year-chart .col').count(), 12);
+  assert.match(await page.getAttribute('#year-chart .col.now', 'aria-label'), /November: €12,96/);
+  assert.match(await page.textContent('#stat-euros'), /€19,44/);
+  assert.equal(await page.locator('#year-chart table tr').count(), 12);
+  await page.click('#scope-month');
+  await visible(page, '#treat');
+  await context.close();
+});
+
+test('Settings shows the official VIVES logo', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
+  await visible(page, '#main');
+  await page.click('#open-settings');
+  await page.waitForFunction(() => document.getElementById('vives-logo').naturalWidth > 0);
+  assert.equal(await page.getAttribute('#vives-logo', 'alt'), 'Hogeschool VIVES');
   await context.close();
 });
