@@ -71,6 +71,9 @@ popup explains what to do and changes nothing.
   sites you allowed.
 - Weekends and Belgian public holidays don't break your streak, and neither do
   days you didn't answer. Answering "No" does.
+- While ERPx is filling, press Space or tap the road for a little one-go
+  cone-hopping game. It never touches the claim — your days keep being added
+  whether you win, crash or ignore it.
 
 ## Credits
 

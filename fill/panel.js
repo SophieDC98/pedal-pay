@@ -284,12 +284,142 @@ const STYLE = `
 #${PANEL_ID} .pp-stop{min-height:42px;padding:6px 18px;border:2px solid var(--pp-ink);font-weight:600;font-family:"Poppins",Arial,sans-serif;color:var(--pp-ink)}
 #${PANEL_ID} .pp-stop:disabled{opacity:.5;cursor:default}
 #${PANEL_ID} .pp-status{margin:0;font-weight:600}
+#${PANEL_ID} .pp-canvas{display:block;width:100%;height:150px;touch-action:manipulation}
+#${PANEL_ID} .pp-message.pp-gag{color:#FFFFFF;background:#E00020;padding:8px 11px;font-size:17px;line-height:1.3}
+#${PANEL_ID} .pp-message.pp-gag small{display:block;margin-top:4px;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:400;font-size:12.5px;opacity:.85}
+#${PANEL_ID} .pp-message.pp-won{font-weight:400}
+#${PANEL_ID} .pp-message.pp-won b{font-weight:700}
 @media (prefers-reduced-motion: reduce){#${PANEL_ID} .pp-fill,#${PANEL_ID} .pp-bike{transition:none}}
 `;
 
 function closePanel() {
   document.getElementById(PANEL_ID)?.remove();
   document.getElementById(STYLE_ID)?.remove();
+}
+
+// An optional hop game laid over the progress road. Pressing Space or tapping
+// the road turns the wait into a one-go dodging game: hop the cones until the
+// fill finishes. It is purely cosmetic — it reads the real progress through
+// getDone() and never calls ERPx or touches the fill loop, and it bows out for
+// reduced motion. Everything is guarded so it can never throw into the fill.
+function attachGame({ road, totalDays, getDone, monthName }) {
+  const panel = document.getElementById(PANEL_ID);
+  const cs = getComputedStyle(panel);
+  const INK = cs.getPropertyValue('--pp-ink').trim() || '#1E1E1E';
+  const TRACK = cs.getPropertyValue('--pp-track').trim() || '#999999';
+  const RED = '#E00020';
+  const canvas = el('canvas', { class: 'pp-canvas', 'aria-hidden': 'true' });
+  canvas.style.display = 'none';
+  road.after(canvas);
+  const ctx = canvas.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let started = false, failed = false, stopped = false, last = 0;
+  let W = 0, H = 150, dpr = 1, shown = 0, y = 0, vy = 0, onGround = true;
+  let obstacles = [], spawn = 130, confetti = [], ac = null;
+  const alive = () => Boolean(document.getElementById(PANEL_ID));
+  const groundY = () => H - 30;
+  const slideX = p => 18 + (W - 100) * p;
+  const real = () => Math.max(0, Math.min(1, (Number(getDone()) || 0) / (totalDays || 1)));
+  const message = () => document.getElementById('pedal-pay-message');
+  const typing = () => { const a = document.activeElement; return Boolean(a) && (/^(input|textarea|select)$/i.test(a.tagName) || a.isContentEditable); };
+
+  function size() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth || 300; H = 150;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function tone(f, s, d, type, g) {
+    const o = ac.createOscillator(), gain = ac.createGain();
+    o.type = type; o.frequency.value = f; o.connect(gain); gain.connect(ac.destination);
+    gain.gain.setValueAtTime(0.0001, ac.currentTime + s);
+    gain.gain.exponentialRampToValueAtTime(g, ac.currentTime + s + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + s + d);
+    o.start(ac.currentTime + s); o.stop(ac.currentTime + s + d + 0.02);
+  }
+  const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } return ac; };
+  const bell = () => { if (audio()) try { tone(988,0,.5,'sine',.25); tone(1319,.09,.6,'sine',.22); tone(1568,.18,.7,'sine',.18); } catch { /* no sound */ } };
+  const buzz = () => { if (audio()) try { tone(150,0,.22,'sawtooth',.25); tone(90,.05,.3,'square',.2); } catch { /* no sound */ } };
+
+  function drawBike(x, yy) {
+    const hub = groundY() - yy - 8, bw = x, fw = x + 28;
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.arc(bw, hub, 8, 0, 7); ctx.moveTo(fw + 8, hub); ctx.arc(fw, hub, 8, 0, 7); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bw, hub); ctx.lineTo(x + 7, hub - 15); ctx.lineTo(x + 20, hub - 15); ctx.lineTo(x + 11, hub);
+    ctx.lineTo(x + 7, hub - 15); ctx.moveTo(x + 20, hub - 15); ctx.lineTo(fw, hub); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 3, hub - 15); ctx.lineTo(x + 10, hub - 15);
+    ctx.moveTo(x + 20, hub - 17); ctx.lineTo(x + 25, hub - 15); ctx.stroke();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(bw, hub, 2, 0, 7); ctx.arc(fw, hub, 2, 0, 7); ctx.fill();
+  }
+  function drawCone(x) {
+    const g = groundY();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(x + 9, g - 24); ctx.lineTo(x + 17, g); ctx.lineTo(x + 1, g); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFF'; ctx.fillRect(x + 5, g - 14, 8, 3);
+  }
+  function fail() {
+    if (failed) return;
+    failed = true; obstacles = []; y = 0; vy = 0; onGround = true; buzz();
+    const m = message();
+    if (m) { m.className = 'pp-message pp-gag';
+      m.innerHTML = 'Busted! Sending your browser history to your manager for review… Get back to work!'
+        + '<small>Joking! I hope you drive safer in person. ERPx is still adding your days.</small>'; }
+  }
+  function win() {
+    const m = message();
+    if (m) { m.className = 'pp-message pp-won'; m.innerHTML = `<b>Nice riding!</b> Your ${monthName} days are in ERPx. Check and submit.`; }
+    bell();
+    for (let i = 0; i < 90; i++) confetti.push({ x: W/2, y: H/2, vx:(Math.random()-.5)*320, vy:(Math.random()-.9)*340,
+      c:[RED, INK, '#FFC400', '#FFF'][i%4], a:Math.random()*6, s:4+Math.random()*4 });
+  }
+  function hop() { if (started && !failed && onGround) { vy = -560; onGround = false; } }
+  function begin() {
+    if (started || stopped || reduce || !alive()) return;
+    started = true; road.style.display = 'none'; canvas.style.display = 'block';
+    size(); shown = real(); y = 0; vy = -560; onGround = false; last = performance.now();
+    audio(); requestAnimationFrame(loop);
+  }
+  function loop(now) {
+    if (!alive()) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    ctx.clearRect(0, 0, W, H);
+    const target = real();
+    shown += (target - shown) * Math.min(1, dt * 6);
+    const bikeX = slideX(shown);
+    if (started && !failed && !stopped) {
+      vy += 1800 * dt; y -= vy * dt; if (y <= 0) { y = 0; vy = 0; onGround = true; }
+      const sp = 190 + shown * 90;
+      spawn -= sp * dt;
+      if (spawn <= 0 && target < 0.95) { obstacles.push({ x: W + 10 }); spawn = 150 + Math.random() * 190; }
+      for (const o of obstacles) o.x -= sp * dt;
+      obstacles = obstacles.filter(o => o.x > -20);
+      const bx = bikeX + 4;
+      for (const o of obstacles) { if (bx < o.x + 16 && bx + 32 > o.x + 2 && y < 24) fail(); }
+    }
+    ctx.strokeStyle = TRACK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, groundY() + 1); ctx.lineTo(W - 22, groundY() + 1); ctx.stroke();
+    ctx.strokeStyle = RED; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, groundY() + 2); ctx.lineTo((W - 22) * shown, groundY() + 2); ctx.stroke();
+    ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W - 11, groundY() - 3, 9, 0.15, Math.PI - 0.15); ctx.stroke();
+    for (const o of obstacles) drawCone(o.x);
+    drawBike(bikeX, y);
+    if (confetti.length) {
+      for (const p of confetti) { p.vy += 520 * dt; p.x += p.vx*dt; p.y += p.vy*dt; p.a += dt*6;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s); ctx.restore(); }
+      confetti = confetti.filter(p => p.y < H + 20);
+    }
+    requestAnimationFrame(loop);
+  }
+  const onKey = e => { if (e.code !== 'Space' || typing() || !alive()) return; e.preventDefault(); started ? hop() : begin(); };
+  document.addEventListener('keydown', onKey);
+  road.addEventListener('pointerdown', e => { e.preventDefault(); begin(); });
+  canvas.addEventListener('pointerdown', e => { e.preventDefault(); hop(); });
+  window.addEventListener('resize', () => { if (started) size(); });
+  return {
+    conclude(success) {
+      stopped = true;
+      document.removeEventListener('keydown', onKey);
+      if (success && started && !failed) win();
+    },
+  };
 }
 
 function el(tag, attrs = {}, text) {
@@ -438,6 +568,9 @@ async function fill(body, data, bikeDays, { year, month0 }) {
   const status = el('p', { class: 'pp-status', id: 'pedal-pay-status', role: 'status' });
   body.append(road, row, status);
 
+  let game = null;
+  try { game = attachGame({ road, totalDays: total, getDone: () => done, monthName }); } catch { game = null; }
+
   let stopping = false;
   stop.addEventListener('click', () => { stopping = true; stop.disabled = true; stop.textContent = 'Stopping…'; });
   let done = 0;
@@ -458,16 +591,18 @@ async function fill(body, data, bikeDays, { year, month0 }) {
   try { ERPx.setTravelPurpose(travelPurpose(year, month0)); } catch { /* optional field */ }
   const work = [...plan.remove.map(key => ['remove', key]), ...plan.add.map(key => ['add', key])];
   for (const [kind, key] of work) {
-    if (stopping) return finish(`Stopped: ${tally()}. Click the bookmark again to do the rest.`);
+    if (stopping) { try { game?.conclude(false); } catch { /* cosmetic */ } return finish(`Stopped: ${tally()}. Click the bookmark again to do the rest.`); }
     try {
       if (kind === 'remove') { await removeBikeLine(key); removed++; }
       else { await createBikeExpense(key, data.kmPerRide); added++; }
     } catch (err) {
+      try { game?.conclude(false); } catch { /* cosmetic */ }
       return finish(`Stopped at ${key}: ${err?.message || err}. ${tally()}. Check the claim, then click the bookmark again.`);
     }
     step();
   }
   finish(`${tally()[0].toUpperCase()}${tally().slice(1)}. Check and submit the claim in ERPx.`);
+  try { game?.conclude(true); } catch { /* cosmetic */ }
   setTimeout(closePanel, 5000);
 }
 

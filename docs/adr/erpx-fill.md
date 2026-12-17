@@ -36,7 +36,14 @@ cannot be read at all, nothing is changed.
 A small popup shows what it does, for example "Adding 12 days of November to
 ERPx · removing 1". A bike rides along a road towards the red VIVES smile,
 the days and km count up underneath, and a Stop button halts after the
-current day. It closes itself when done. When
+current day. It closes itself when done. While it fills, pressing Space or
+tapping the road turns the wait into a one-go hop game: the bike jumps red
+cones on that same road while the real progress drives it underneath. Crashing
+shows a joke punishment but never stops the claim, surviving until the fill
+finishes rings a bell with confetti, and it is one go with no retries. The game
+is cosmetic only: it reads the real progress, never calls ERPx, bows out when
+the browser asks for reduced motion, and is wrapped so it cannot throw into the
+fill. When
 the app shares no rides (the user said no, the app is not set up in that
 browser, or the small window could not open), the popup explains what to do
 and changes nothing. The bookmark waits up to two minutes for an answer in

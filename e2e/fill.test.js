@@ -355,3 +355,17 @@ test('without any rides in the app, the popup says so', async () => {
   assert.equal(await page.locator('#pedal-pay-go').count(), 0);
   await context.close();
 });
+
+test('pressing Space turns the fill wait into the cone-hop game', async () => {
+  const context = await newContext(ride(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09']));
+  const page = await clickAndAllow(context, () => { window.fake.delay = 250; });
+  await page.waitForSelector('#pedal-pay-progress');
+  // The normal road shows its bike until you choose to play.
+  assert.equal(await page.locator('#pedal-pay-panel .pp-road .pp-bike svg').count(), 1);
+  await page.locator('#pedal-pay-panel .pp-road').dispatchEvent('pointerdown');
+  await page.waitForSelector('#pedal-pay-panel canvas.pp-canvas', { state: 'visible' });
+  // The game never blocks the fill: the days still land in ERPx.
+  await doneWith(page, 'added');
+  assert.deepEqual(await lines(page), ['2:FIETSVG:18', '3:FIETSVG:18', '4:FIETSVG:18', '5:FIETSVG:18', '6:FIETSVG:18', '9:FIETSVG:18']);
+  await context.close();
+});
