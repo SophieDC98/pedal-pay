@@ -40,9 +40,9 @@ function build(THREE, canvas, trees) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 2, 0.1, 100);
-  camera.position.set(0, 4.6, 10.5);
-  camera.lookAt(0, 1.3, 0);
+  const camera = new THREE.PerspectiveCamera(44, 2, 0.1, 100);
+  camera.position.set(0, 5.2, 13.5);
+  camera.lookAt(0, 1.1, 0);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcfcf, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 0.95);
@@ -83,22 +83,29 @@ function build(THREE, canvas, trees) {
   scene.add(forest);
   const place = (obj, x, z) => { obj.position.x = x; obj.position.z = z; forest.add(obj); return obj; };
 
-  // A fixed little arrangement of trees, scaled in number by the tree count.
-  const TREE_SPOTS = [[-3.4, 0, leafy], [-1.2, -0.4, conifer], [1.1, 0.2, roundtop], [3.3, -0.3, leafy], [-2.2, 0.6, conifer], [2.2, 0.7, roundtop]];
+  // One tree per tree in the caption (up to a cap), on a fixed, seeded layout
+  // whose any prefix spreads evenly across the width (golden-ratio x).
+  const TYPES = [leafy, conifer, roundtop];
+  let seed = 12;
+  const frng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const MAX_TREES = 26;
+  const SPOTS = Array.from({ length: MAX_TREES }, (_, i) => ({
+    x: -5.2 + ((i * 0.61803398875) % 1) * 10.4, z: -1 + frng() * 2.8, make: TYPES[Math.floor(frng() * 3)], s: 0.5 + frng() * 0.22,
+  }));
   const treeNodes = [];
   function setTrees(n) {
-    const want = Math.max(1, Math.min(TREE_SPOTS.length, Math.round(n / 3)));
-    while (treeNodes.length < want) { const [x, z, make] = TREE_SPOTS[treeNodes.length]; treeNodes.push(place(make(), x, z)); }
+    const want = Math.max(1, Math.min(MAX_TREES, Math.round(n)));
+    while (treeNodes.length < want) { const sp = SPOTS[treeNodes.length]; const node = sp.make(); node.scale.setScalar(sp.s); treeNodes.push(place(node, sp.x, sp.z)); }
     while (treeNodes.length > want) forest.remove(treeNodes.pop());
   }
   setTrees(trees);
 
   // Decor is ambient (does not scale): boulders, bushes, pebbles, grass, flowers.
-  place(boulder(0.6), 0.1, 1.3); place(boulder(0.42), 2.2, 1.4);
-  place(bush(), -2.4, 1.6); place(bush(), 2.9, 1.1);
-  place(pebbles(), -0.9, 2.1); place(pebbles(), 1.6, 1.9);
-  place(grass(), -1.7, 2.3); place(grass(), 0.6, 2.4); place(grass(), 3.4, 1.7);
-  place(flowers(), 1.1, 2.2);
+  place(boulder(0.6), -0.4, 2.2); place(boulder(0.42), 3.2, 2.1);
+  place(bush(), -3.8, 2.3); place(bush(), 4.2, 1.9);
+  place(pebbles(), -1.9, 2.7); place(pebbles(), 2.1, 2.6);
+  place(grass(), -3.1, 2.9); place(grass(), 0.9, 3.0); place(grass(), 4.6, 2.4);
+  place(flowers(), 1.7, 2.8);
 
   let raf = 0, t = 0, running = true;
   function size() {
