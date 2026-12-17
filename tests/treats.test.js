@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TREATS, treatMessage } from '../src/treats.js';
+import { TREATS, BOUGHT, GOAL, treatMessage } from '../src/treats.js';
 
 const find = one => TREATS.find(t => t.one === one);
 
@@ -25,4 +25,26 @@ test('no money yet', () => {
 
 test('floating point does not lose a sandwich', () => {
   assert.equal(treatMessage(6.80, find('sandwich')).count, 2);
+});
+
+test('other wordings say the same amount, and the highlight is in each', () => {
+  const texts = BOUGHT.map((_, way) => treatMessage(71.28, find('luxe sandwich'), way));
+  assert.equal(new Set(texts.map(t => t.text)).size, BOUGHT.length);
+  for (const t of texts) {
+    assert.equal(t.count, 14);
+    assert.ok(t.text.includes('14 luxe sandwiches'), t.text);
+  }
+  assert.equal(treatMessage(71.28, find('luxe sandwich'), 7).text, '14 luxe sandwiches. The car is jealous.');
+});
+
+test('the goal has its own wordings', () => {
+  const texts = GOAL.map((_, way) => treatMessage(15.28, find('VIVES hoodie'), way).text);
+  assert.deepEqual(texts, [
+    "€6,72 more and that's a VIVES hoodie.",
+    '€6,72 more. A VIVES hoodie is just a few rides away.',
+    'Keep pedalling: €6,72 more for a VIVES hoodie.']);
+});
+
+test('any whole number picks a wording', () => {
+  assert.equal(treatMessage(71.28, find('luxe sandwich'), BOUGHT.length).text, treatMessage(71.28, find('luxe sandwich'), 0).text);
 });

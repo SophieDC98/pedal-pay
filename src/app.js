@@ -32,6 +32,7 @@ let savedTimer = null;
 // Which VIVES treat the month's money is shown in; a new one on opening, on
 // switching to this month and on a click, never by itself.
 let treatIndex = Math.floor(Math.random() * TREATS.length);
+let treatWay = Math.floor(Math.random() * 1000);
 
 // The browser tests pin the date and time with 'pedal-pay-today' and 'pedal-pay-now'.
 function pinned(key) {
@@ -153,7 +154,7 @@ function renderMain() {
 }
 
 function renderTreat(euros) {
-  const { text, highlight } = treatMessage(euros, TREATS[treatIndex]);
+  const { text, highlight } = treatMessage(euros, TREATS[treatIndex], treatWay);
   const at = text.indexOf(highlight);
   $('treat').innerHTML = `${escapeHtml(text.slice(0, at))}<b>${escapeHtml(highlight)}</b>${escapeHtml(text.slice(at + highlight.length))}`
     + '<span class="next">Click for another</span>';
@@ -161,6 +162,7 @@ function renderTreat(euros) {
 
 function nextTreat() {
   treatIndex = (treatIndex + 1) % TREATS.length;
+  treatWay = Math.floor(Math.random() * 1000);
 }
 
 // Twelve columns: this month red, the others grey as context, future months

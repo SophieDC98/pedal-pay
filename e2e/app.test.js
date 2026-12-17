@@ -442,7 +442,7 @@ test('this month shows what the money buys at VIVES, and a click shows another t
   const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-16': true, '2026-11-17': true }) });
   await visible(page, '#treat');
   const first = await page.textContent('#treat');
-  assert.match(first, /pedalled for|more and that's a|first ride/);
+  assert.match(first, /€|first ride|\d/);
   assert.equal(await page.locator('#treat b').count(), 1);
   await page.click('#treat');
   assert.notEqual(await page.textContent('#treat'), first);

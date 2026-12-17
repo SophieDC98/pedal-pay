@@ -27,7 +27,8 @@ white bike. The fill popup in ERPx and the small Pedal Pay window use the same
 look.
 
 The overview leads with the money. This month shows it with a VIVES treat in
-Lora: what the money buys, from a short list of VIVES prices, changing when
+Lora: what the money buys, from a short list of VIVES prices and in one of a
+few playful wordings ("14 sandwiches. The car is jealous."), changing when
 the overview opens, when the month is shown again and on a click, never by
 itself. This year shows the year's total and twelve columns: this month red,
 the other months grey as context (checked for colour-blind readers), with
