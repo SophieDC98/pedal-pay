@@ -369,3 +369,15 @@ test('pressing Space turns the fill wait into the cone-hop game', async () => {
   assert.deepEqual(await lines(page), ['2:FIETSVG:18', '3:FIETSVG:18', '4:FIETSVG:18', '5:FIETSVG:18', '6:FIETSVG:18', '9:FIETSVG:18']);
   await context.close();
 });
+
+test('clicked on the wrong site, the bookmark warns and changes nothing', async () => {
+  const context = await newContext();
+  const page = await context.newPage();
+  await page.goto('about:blank');
+  // No Pedal Pay window should open.
+  const popupSeen = context.waitForEvent('page', { timeout: 1500 }).then(() => true).catch(() => false);
+  await page.evaluate(code => { (0, eval)(code); }, bookmarkCode);
+  await page.waitForSelector('#pedal-pay-message:has-text("only works on your ERPx")');
+  assert.equal(await popupSeen, false);
+  await context.close();
+});

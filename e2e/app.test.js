@@ -420,7 +420,8 @@ test('the app asks Edge to keep its data and Settings says whether it will', asy
   const { page, context } = await appWithStorage(true);
   await page.waitForFunction(() => window.__persistCalls === 1);
   await page.click('#open-settings');
-  await page.waitForSelector('#storage-kept:has-text("Edge keeps your rides")');
+  // When Edge keeps the data, Settings stays quiet about it.
+  assert.equal((await page.textContent('#storage-kept')).trim(), '');
   await context.close();
 
   const refused = await appWithStorage(false);

@@ -606,11 +606,23 @@ async function fill(body, data, bikeDays, { year, month0 }) {
   setTimeout(closePanel, 5000);
 }
 
+// ERPx is an ExtJS app, so Ext with its component query is the sign we are on
+// it. On any other site the bookmark warns and changes nothing — it never
+// opens the small window or asks to share rides.
+function looksLikeERPx() {
+  try { return typeof Ext !== 'undefined' && Boolean(Ext) && typeof Ext.ComponentQuery?.query === 'function'; }
+  catch { return false; }
+}
+
 if (document.getElementById(PANEL_ID)) {
   closePanel();
 } else {
   const body = openPanel();
-  requestRides().then(data => {
-    if (document.getElementById(PANEL_ID)) run(body, data);
-  });
+  if (!looksLikeERPx()) {
+    say(body, 'This bookmark only works on your ERPx expense page. Open ERPx, open your expense claim, then click the bookmark there.');
+  } else {
+    requestRides().then(data => {
+      if (document.getElementById(PANEL_ID)) run(body, data);
+    });
+  }
 }

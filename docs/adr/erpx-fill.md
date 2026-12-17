@@ -20,6 +20,11 @@ so its amounts match what ERPx pays. Until then the app uses 0.36. Setup does
 not ask for it, and Settings shows it greyed out without letting it be
 changed, so the app never pays out a rate ERPx does not.
 
+ERPx is an ExtJS app, so the bookmark takes the presence of Ext and its
+component query as the sign it is on ERPx. Clicked on any other site it shows a
+short warning and changes nothing: it never opens the small window or asks to
+share rides, so the address stays private and no stray window appears.
+
 The app is the only place where days are checked. The bookmark first asks
 which month to add: up to three recent months with rides, newest first, with
 the month the 15th rule suggests (the previous one before the 15th, the

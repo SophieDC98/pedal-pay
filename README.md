@@ -57,8 +57,10 @@ popup explains what to do and changes nothing.
 - The overview shows this month's money and what it buys at VIVES (click the
   sentence for another treat) above the calendar, or this year's money month
   by month as a chart, without the calendar.
-- Settings shows the app's version, for example `Version 2026.12.16 ·
+- Settings shows the app's version, for example `Version 2026.12.17 ·
   a1b2c3d4`. The second part identifies the fill bookmark's code.
+- If you click the fill bookmark anywhere other than ERPx, it warns you and
+  changes nothing.
 - After an update, an old fill bookmark says it is out of date: drag it again
   from Settings and delete the old one.
 - Change your km per ride or reminder time under Settings. Changes are saved
@@ -74,6 +76,22 @@ popup explains what to do and changes nothing.
 - While ERPx is filling, press Space or tap the road for a little one-go
   cone-hopping game. It never touches the claim — your days keep being added
   whether you win, crash or ignore it.
+
+## Remove it
+
+Pedal Pay keeps nothing outside your browser, so removing it is local too.
+
+1. **Remove the fill bookmark.** Right-click the **Fill ERPx** favourite in
+   Edge and delete it.
+2. **Uninstall the app.** Go to `edge://apps`, right-click **Pedal Pay** and
+   choose **Uninstall**. Tick **Also clear data from Edge** to delete your
+   logged rides at the same time.
+3. **Or just wipe the data.** To keep the app but clear your rides, open Edge's
+   site settings for Pedal Pay and clear its data. This removes your rides and
+   the sites you allowed.
+
+Your rides live only in this browser and are not backed up, so uninstalling or
+clearing the data removes them for good.
 
 ## Credits
 

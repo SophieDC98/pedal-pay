@@ -308,7 +308,7 @@ async function keepStorage() {
 async function showStorageKept() {
   const kept = await keepStorage();
   $('storage-kept').textContent = kept
-    ? 'Edge keeps your rides, also when disk space runs low.'
+    ? ''
     : 'Edge may clear your rides when disk space runs low. Installing Pedal Pay as an app usually prevents that.';
 }
 
