@@ -462,6 +462,9 @@ test('this year shows the year total and twelve month columns, this month in red
   assert.match(await page.getAttribute('#year-chart .col.now', 'aria-label'), /November: €12,96/);
   assert.match(await page.textContent('#stat-euros'), /€19,44/);
   assert.equal(await page.locator('#year-chart table tr').count(), 12);
+  assert.match(await page.textContent('#year-chart .likeness'), /CO₂ saved, taking the role of 1 tree\b/);
+  assert.equal(await page.locator('#year-chart .forest').count(), 1);
+  await page.waitForSelector('#year-forest g');  // at least one tree grows in
   await page.click('#scope-month');
   await visible(page, '#treat');
   await visible(page, '#calendar');

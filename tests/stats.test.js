@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { totals, streak, needsPrompt, promptDue, minutesOf, formatEuros, monthlyTotals } from '../src/stats.js';
+import { totals, streak, needsPrompt, promptDue, minutesOf, formatEuros, monthlyTotals, co2SavedKg, forestTrees, forestPraise } from '../src/stats.js';
 
 const st = { version: 1, kmPerRide: 18, ratePerKm: 0.36, answers: {
   '2026-10-30': true, '2026-11-02': true, '2026-11-03': true, '2026-11-04': false,
@@ -71,4 +71,20 @@ test('formatEuros writes euros the Belgian way', () => {
   assert.equal(formatEuros(71.28), '€71,28');
   assert.equal(formatEuros(1234.5), '€1.234,50');
   assert.equal(formatEuros(0), '€0,00');
+});
+
+test('CO2 saved and the forest it stands for', () => {
+  assert.equal(co2SavedKg(0), 0);
+  assert.equal(co2SavedKg(1800), 270);
+  assert.equal(forestTrees(0), 0);
+  assert.equal(forestTrees(10), 1);    // any saving is at least one tree
+  assert.equal(forestTrees(270), 12);  // 270 / 22 ≈ 12
+});
+
+test('the forest headline grows with the forest', () => {
+  assert.equal(forestPraise(0), '');
+  assert.equal(forestPraise(1), 'Your forest is starting.');
+  assert.equal(forestPraise(5), 'Your grove is filling in.');
+  assert.equal(forestPraise(12), "You've raised a proper forest.");
+  assert.equal(forestPraise(20), "You've grown a whole woodland.");
 });

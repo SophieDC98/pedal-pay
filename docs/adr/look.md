@@ -33,7 +33,14 @@ the overview opens, when the month is shown again and on a click, never by
 itself. This year shows the year's total and twelve columns: this month red,
 the other months grey as context (checked for colour-blind readers), with
 amounts on hover and focus and a hidden table for screen readers; the
-calendar is hidden there, so the year view is the chart alone.
+calendar is hidden there, so the year view is the chart alone. Under it a line
+names the CO2 kept out of the air versus driving and the trees that stands for,
+with a headline that grows with it; one young tree takes in about 22 kg a year,
+so the tree count is honest. A small forest then grows below the line: red and
+ink trees of a few kinds (oak, birch, bushy fir) and mixed sizes, paler and
+smaller toward the back for depth, that pop up one by one when the year view
+opens and sit still under reduced motion. The trees are cosmetic; the line
+carries the same numbers for screen readers.
 
 The showcase this came from: pedal-pay-vives-showcase.html (round 3, shared
 with Sophie).

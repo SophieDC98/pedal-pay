@@ -56,7 +56,9 @@ popup explains what to do and changes nothing.
 
 - The overview shows this month's money and what it buys at VIVES (click the
   sentence for another treat) above the calendar, or this year's money month
-  by month as a chart, without the calendar.
+  by month as a chart, without the calendar. The year view also shows the CO₂
+  you saved versus driving as a little forest that pops up when you open it —
+  more saved, more trees — with an encouraging line above it.
 - Settings shows the app's version, for example `Version 2026.12.17 ·
   a1b2c3d4`. The second part identifies the fill bookmark's code.
 - If you click the fill bookmark anywhere other than ERPx, it warns you and

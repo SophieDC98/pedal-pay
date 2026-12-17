@@ -18,6 +18,30 @@ export function monthlyTotals(state, year) {
   return Array.from({ length: 12 }, (_, month0) => totals(state, { year, month0 }));
 }
 
+// The year's km shown as a forest: the CO2 kept out of the air versus driving,
+// and the trees that stands for. One tree takes in about 22 kg a year, so the
+// tree count matches the drawing on the year overview (see docs/adr/look.md).
+export const CO2_PER_KM = 0.15; // kg of CO2 an average car makes per km
+export const KG_PER_TREE = 22;  // kg of CO2 a young tree takes in over a year
+
+export function co2SavedKg(km) {
+  return Math.round((km > 0 ? km : 0) * CO2_PER_KM);
+}
+
+export function forestTrees(kg) {
+  return kg > 0 ? Math.max(1, Math.round(kg / KG_PER_TREE)) : 0;
+}
+
+// The headline above the forest, growing with it.
+export function forestPraise(n) {
+  if (n <= 0) return '';
+  if (n <= 2) return 'Your forest is starting.';
+  if (n <= 5) return 'Your grove is filling in.';
+  if (n <= 9) return "You've grown a small forest.";
+  if (n <= 15) return "You've raised a proper forest.";
+  return "You've grown a whole woodland.";
+}
+
 // Days in a row with a ride, counting back from today. A marked weekend or
 // holiday counts; an unmarked one is skipped. The first workday without a ride
 // ends the streak, except today while it has no answer yet.

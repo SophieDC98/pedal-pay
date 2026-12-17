@@ -2,7 +2,7 @@
 
 import { toKey, fromKey, monthDays } from './dates.js';
 import { STORAGE_KEY, loadState, saveState, setAnswer, clearAnswer, isSetUp, parseDecimal } from './store.js';
-import { totals, monthlyTotals, streak, promptDue, needsPrompt, formatEuros } from './stats.js';
+import { totals, monthlyTotals, streak, promptDue, needsPrompt, formatEuros, co2SavedKg, forestTrees, forestPraise } from './stats.js';
 import { TREATS, SECRETS, treatMessage } from './treats.js';
 import { bookmarkUrl, sourceHash, fetchBookmarkSources } from './bookmark.js';
 import { VERSION } from './version.js';
@@ -174,6 +174,71 @@ function nextTreat() {
 // Twelve columns: this month red, the others grey as context, future months
 // dashed. Each column says its amount when hovered or focused, and a hidden
 // table gives screen readers the same numbers.
+// ---- The CO2 forest under the year chart (see docs/adr/look.md). The trees
+// are cosmetic; the caption carries the same numbers for screen readers. ----
+const SVGNS = 'http://www.w3.org/2000/svg';
+const TREE_KINDS = ['G', 'I', 'B'];
+const F_RED = '#E00020', F_PALE = '#EC8B99', F_DARK = '#7A0014', F_PALEDARK = '#AE5560';
+const fel = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const fcirc = (x, y, r, f) => fel('circle', { cx: x, cy: y, r, fill: f });
+const frect = (x, y, w, h) => fel('rect', { x, y, width: w, height: h, rx: 1.3, fill: 'var(--ink)' });
+const fpath = d => fel('path', { d, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 3.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const TREE_DRAW = {
+  G(g, c) { g.append(fpath('M0,0 L0,-15 M0,-10 L-6,-18 M0,-12 L6,-20'));
+    [[-9, -24, 8], [9, -24, 8], [0, -30, 11], [-5, -19, 7], [6, -20, 7], [0, -20, 8]].forEach(([x, y, r]) => g.append(fcirc(x, y, r, c.red))); },
+  I(g, c) { g.append(frect(-1.6, -18, 3.2, 18));
+    [[0, -30, 10], [-6, -24, 7], [6, -24, 7], [0, -38, 7]].forEach(([x, y, r]) => g.append(fcirc(x, y, r, c.red))); },
+  B(g, c) { g.append(frect(-2, -7, 4, 7));
+    [[7, -9, 5], [5, -18, 5], [3, -26, 4]].forEach(([x, y, r]) => g.append(fcirc(x, y, r, c.dark)));
+    [[-9, -10, 6], [-3, -12, 7], [3, -12, 7], [9, -10, 6], [0, -9, 6], [-6, -19, 6], [0, -21, 7], [6, -19, 6], [-3, -27, 5], [3, -27, 5], [0, -31, 5]].forEach(([x, y, r]) => g.append(fcirc(x, y, r, c.red))); },
+};
+const lerpHex = (a, b, t) => {
+  const ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
+  const mix = s => Math.round((ah >> s & 255) + (((bh >> s & 255) - (ah >> s & 255)) * t));
+  return '#' + ((1 << 24) + (mix(16) << 16) + (mix(8) << 8) + mix(0)).toString(16).slice(1);
+};
+// A fixed, seeded layout: trees keep their spot, and any prefix of it is spread
+// evenly across the width (golden-ratio x) with a range of depths.
+const FOREST_MAX = 26, F_YMIN = 58, F_YMAX = 120;
+const forestRng = (() => { let a = 12; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+const FOREST_SLOTS = Array.from({ length: FOREST_MAX }, (_, i) => {
+  const y = F_YMIN + forestRng() * (F_YMAX - F_YMIN), depth = (y - F_YMIN) / (F_YMAX - F_YMIN), fade = Math.pow(1 - depth, 1.4) * 0.55;
+  return { x: ((i * 0.61803398875) % 1) * 296 + 12, y, scale: 0.52 + depth * 0.6 + forestRng() * 0.1,
+    red: lerpHex(F_RED, F_PALE, fade), dark: lerpHex(F_DARK, F_PALEDARK, fade), op: (0.84 + depth * 0.16).toFixed(2), kind: TREE_KINDS[Math.floor(forestRng() * 3)] };
+});
+function makeTreeEl(slot) {
+  const g = fel('g', { transform: `translate(${slot.x.toFixed(1)} ${slot.y.toFixed(1)})`, opacity: slot.op });
+  const inner = fel('g', {});
+  g.append(inner);
+  TREE_DRAW[slot.kind](inner, slot);
+  return { g, inner };
+}
+function popTree(inner, target) {
+  const start = performance.now(), dur = 380, c1 = 1.70158, c3 = c1 + 1, ease = p => 1 + c3 * (p - 1) ** 3 + c1 * (p - 1) ** 2;
+  (function f(now) { const p = Math.min(1, (now - start) / dur); inner.setAttribute('transform', `scale(${(target * ease(p)).toFixed(3)})`); if (p < 1) requestAnimationFrame(f); })(start);
+}
+let forestTimers = [];
+let forestAnimate = false;
+function renderForest(n, animate) {
+  const g = $('year-forest');
+  if (!g) return;
+  forestTimers.forEach(clearTimeout);
+  forestTimers = [];
+  g.replaceChildren();
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Show a spread of depths, drawn far-to-near so the pale ones sit behind.
+  const seq = Array.from({ length: Math.min(n, FOREST_MAX) }, (_, i) => i).sort((a, b) => FOREST_SLOTS[a].y - FOREST_SLOTS[b].y);
+  seq.forEach((si, k) => {
+    const place = () => {
+      const { g: tg, inner } = makeTreeEl(FOREST_SLOTS[si]);
+      if (animate && !reduce) { inner.setAttribute('transform', 'scale(0)'); g.append(tg); popTree(inner, FOREST_SLOTS[si].scale); }
+      else { inner.setAttribute('transform', `scale(${FOREST_SLOTS[si].scale})`); g.append(tg); }
+    };
+    if (animate && !reduce) forestTimers.push(setTimeout(place, 120 + k * 90));
+    else place();
+  });
+}
+
 function renderYear(year, todayKey) {
   const months = monthlyTotals(state, year);
   const now = fromKey(todayKey);
@@ -182,18 +247,30 @@ function renderYear(year, todayKey) {
   const max = Math.max(1, ...months.map(m => m.euros));
   const names = months.map((_, i) => monthOnly.format(new Date(year, i, 1)));
   const cols = months.map((m, i) => {
-    const label = future(i) ? `${names[i]}: still to come` : `${names[i]}: ${formatEuros(m.euros)}, ${kmText(m.km)} km`;
+    const aria = future(i) ? `${names[i]}: still to come` : `${names[i]}: ${formatEuros(m.euros)} over ${kmText(m.km)} km`;
+    const tip = future(i) ? `${escapeHtml(names[i])}<br>still to come` : `${escapeHtml(names[i])}<br>${escapeHtml(formatEuros(m.euros))} · ${kmText(m.km)} km`;
     const height = future(i) ? 6 : Math.max(m.euros > 0 ? 4 : 1, Math.round(m.euros / max * 90));
     const value = i === nowMonth ? `<span class="val" style="bottom:${height + 4}px">${formatEuros(m.euros)}</span>` : '';
     const cls = `col${i === nowMonth ? ' now' : ''}${future(i) ? ' fut' : ''}`;
-    return `<div class="${cls}" tabindex="0" aria-label="${escapeHtml(label)}">${value}`
-      + `<div class="barcol" style="height:${height}px"></div><div class="tip" aria-hidden="true">${escapeHtml(label).replace(': ', ':<br>')}</div></div>`;
+    return `<div class="${cls}" tabindex="0" aria-label="${escapeHtml(aria)}">${value}`
+      + `<div class="barcol" style="height:${height}px"></div><div class="tip" aria-hidden="true">${tip}</div></div>`;
   }).join('');
   const letters = MONTH_LETTERS.map((l, i) => `<span${i === nowMonth ? ' class="now"' : ''}>${l}</span>`).join('');
   const rows = months.map((m, i) => `<tr><th>${names[i]}</th><td>${future(i) ? 'still to come' : formatEuros(m.euros)}</td></tr>`).join('');
+  const totalKm = Math.round(months.reduce((a, m) => a + m.km, 0) * 100) / 100;
+  const kg = co2SavedKg(totalKm);
+  const n = forestTrees(kg);
+  const caption = n > 0
+    ? `<b>${escapeHtml(forestPraise(n))}</b> ${kg} kg of CO₂ saved, taking the role of ${n} ${n === 1 ? 'tree' : 'trees'}.`
+    : '<b>Start riding to grow your forest.</b>';
   $('year-chart').innerHTML = `<h2>Your bike year</h2><div class="cols">${cols}</div>`
     + `<div class="months" aria-hidden="true">${letters}</div>`
+    + `<p class="likeness">${caption}</p>`
+    + `<svg class="forest" viewBox="0 0 320 128" preserveAspectRatio="none" aria-hidden="true"><g id="year-forest"></g></svg>`
     + `<table class="sr"><caption>Money earned per month in ${year}</caption>${rows}</table>`;
+  const animate = forestAnimate;
+  forestAnimate = false;
+  renderForest(n, animate);
 }
 
 function renderCalendar(todayKey) {
@@ -336,7 +413,7 @@ on('prompt-no', 'click', () => answer(false));
 
 on('scope-month', 'click', () => { if (scope !== 'month') nextTreat(); scope = 'month'; renderMain(); });
 on('treat', 'click', () => { nextTreat(); renderMain(); });
-on('scope-year', 'click', () => { scope = 'year'; renderMain(); });
+on('scope-year', 'click', () => { scope = 'year'; forestAnimate = true; renderMain(); });
 on('month-prev', 'click', () => moveMonth(-1));
 on('month-next', 'click', () => moveMonth(1));
 
