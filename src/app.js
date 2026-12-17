@@ -141,6 +141,7 @@ function renderMain() {
   $('treat').hidden = scope !== 'month';
   if (scope === 'month') renderTreat(sum.euros);
   $('year-chart').hidden = scope !== 'year';
+  $('month-view').hidden = scope === 'year';
   if (scope === 'year') renderYear(year, todayKey);
 
   const n = streak(state, todayKey);
@@ -275,7 +276,7 @@ async function buildFillBookmark() {
     const sources = await fetchBookmarkSources();
     const build = await sourceHash(sources);
     link.href = bookmarkUrl(sources, new URL('./', location.href).href, build);
-    link.textContent = 'Fill bike days in ERPx';
+    link.textContent = 'Fill ERPx';
     $('app-version').textContent = `Version ${VERSION} · ${build}`;
   } catch {
     link.removeAttribute('href');
@@ -347,7 +348,7 @@ on('open-settings', 'click', () => {
   $('settings-km').value = formatNumber(state.kmPerRide);
   $('settings-rate').value = formatNumber(state.ratePerKm);
   $('settings-reminder').value = state.reminderTime;
-  for (const f of ['km', 'rate', 'reminder']) {
+  for (const f of ['km', 'reminder']) {
     $(`settings-${f}`).removeAttribute('aria-invalid');
     $(`settings-${f}-error`).hidden = true;
   }
@@ -356,14 +357,15 @@ on('open-settings', 'click', () => {
   showStorageKept();
 });
 // Settings save each valid field as soon as it changes; a wrong value shows
-// its message and the last good value stays.
+// its message and the last good value stays. The rate per km is only shown:
+// the fill bookmark reads it from ERPx.
 function saveSettingsField(field) {
   if (field === 'reminder') {
     const reminderTime = readReminder();
     if (reminderTime) save({ ...state, reminderTime });
     return;
   }
-  const name = field === 'km' ? 'kmPerRide' : 'ratePerKm';
+  const name = 'kmPerRide';
   const input = $(`settings-${field}`);
   const error = $(`settings-${field}-error`);
   const value = parseDecimal(input.value);
@@ -372,7 +374,7 @@ function saveSettingsField(field) {
   error.textContent = value === null ? 'Enter a number above 0, like 18 or 0,36' : '';
   if (value !== null) save({ ...state, [name]: value });
 }
-for (const field of ['km', 'rate', 'reminder']) {
+for (const field of ['km', 'reminder']) {
   on(`settings-${field}`, 'input', () => saveSettingsField(field));
 }
 on('settings-form', 'submit', e => e.preventDefault());

@@ -45,6 +45,7 @@
       <div id="year-chart" class="year" hidden></div>
       <p id="stat-streak" class="streak" hidden></p>
 
+      <div id="month-view">
       <div class="month-nav">
         <button id="month-prev" class="arrow" type="button" aria-label="Previous month">‹</button>
         <h2 id="month-label"></h2>
@@ -57,6 +58,7 @@
         <span><i class="key holiday"></i>holiday</span>
         <span><i class="key today"></i>today</span>
       </p>
+      </div>
     </section>
 
     <section id="settings" class="view" hidden>
@@ -70,9 +72,8 @@
         <input id="settings-km" inputmode="decimal" autocomplete="off">
         <p class="field-error" id="settings-km-error" hidden></p>
         <label for="settings-rate">Rate per km (€)</label>
-        <input id="settings-rate" inputmode="decimal" autocomplete="off">
-        <p class="field-error" id="settings-rate-error" hidden></p>
-        <p class="hint">Read from your ERPx claim by the fill bookmark.</p>
+        <input id="settings-rate" readonly aria-describedby="settings-rate-hint">
+        <p class="hint" id="settings-rate-hint">Read from your ERPx claim by the fill bookmark. You cannot change it here.</p>
         <label for="settings-reminder">Ask me at</label>
         <input id="settings-reminder" type="time" step="60">
         <p class="field-error" id="settings-reminder-error" hidden></p>
@@ -80,8 +81,9 @@
       </form>
       <h2>Fill bookmark</h2>
       <p class="hint">Drag this to your favourites bar, then click it on the ERPx expense page.</p>
-      <a id="fill-bookmark-link" class="bookmark-link" href="#" draggable="true">Fill bike days in ERPx</a>
-      <p class="hint">Your rides are stored only in this browser, on this PC.</p>
+      <a id="fill-bookmark-link" class="bookmark-link" href="#" draggable="true">Fill ERPx</a>
+      <h2>Data</h2>
+      <p class="hint">Your rides are stored only in this browser, on this PC. Edge is inclined to keep them, but if you delete your browser data, they are lost.</p>
       <p class="hint" id="storage-kept"></p>
       <div class="foot">
         <p class="hint" id="app-version"></p>

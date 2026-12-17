@@ -16,8 +16,9 @@ same reason, since anything it put into the published files would be public.
 Only ride dates and the km per ride are shared. In the other direction the
 bookmark sends the rate per km it works out from the bike allowance lines in
 ERPx (their amount divided by their km); the app keeps it for an allowed site,
-so its amounts match what ERPx pays. Until then the app uses 0.36, and setup
-does not ask for it.
+so its amounts match what ERPx pays. Until then the app uses 0.36. Setup does
+not ask for it, and Settings shows it greyed out without letting it be
+changed, so the app never pays out a rate ERPx does not.
 
 The app is the only place where days are checked. The bookmark first asks
 which month to add: up to three recent months with rides, newest first, with

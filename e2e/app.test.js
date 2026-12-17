@@ -204,10 +204,10 @@ test('refocusing on the same day keeps Settings and the shown month', async () =
   await refocus(page);
   assert.equal(await page.textContent('#month-label'), 'October 2026');
   await page.click('#open-settings');
-  await page.fill('#settings-rate', '0,40');
+  await page.fill('#settings-km', '21');
   await refocus(page);
   assert.equal(await page.isHidden('#settings'), false);
-  assert.equal(await page.inputValue('#settings-rate'), '0,40');
+  assert.equal(await page.inputValue('#settings-km'), '21');
   await context.close();
 });
 
@@ -314,9 +314,9 @@ test('Settings saves every change by itself and closes with the cross', async ()
   await page.fill('#settings-km', '20');
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('pedal-pay')));
   assert.equal((await stored()).kmPerRide, 20);
-  await page.fill('#settings-rate', 'abc');
-  await visible(page, '#settings-rate-error');
-  assert.equal((await stored()).ratePerKm, 0.36);
+  await page.fill('#settings-km', 'abc');
+  await visible(page, '#settings-km-error');
+  assert.equal((await stored()).kmPerRide, 20);
   await page.click('#settings-close');
   await visible(page, '#main');
   assert.match(await page.textContent('#stat-km'), /20/);
@@ -338,11 +338,34 @@ test('the whole month fits in a small app window without scrolling', async () =>
   await context.close();
 });
 
-test('the bookmark is named after what it does', async () => {
+test('the bookmark has a short name that fits the favourites bar', async () => {
   const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
   await visible(page, '#main');
   await page.click('#open-settings');
-  assert.equal((await page.textContent('#fill-bookmark-link')).trim(), 'Fill bike days in ERPx');
+  assert.equal((await page.textContent('#fill-bookmark-link')).trim(), 'Fill ERPx');
+  await context.close();
+});
+
+test('Settings shows the rate per km but does not let it be changed', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
+  await visible(page, '#main');
+  await page.click('#open-settings');
+  assert.equal(await page.inputValue('#settings-rate'), '0,36');
+  assert.equal(await page.getAttribute('#settings-rate', 'readonly'), '');
+  await page.focus('#settings-rate');
+  await page.keyboard.type('9');
+  assert.equal(await page.inputValue('#settings-rate'), '0,36');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pedal-pay')));
+  assert.equal(stored.ratePerKm, 0.36);
+  await context.close();
+});
+
+test('Settings has a Data section saying where the rides are kept', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
+  await visible(page, '#main');
+  await page.click('#open-settings');
+  await page.waitForSelector('#settings h2:has-text("Data")');
+  await page.waitForSelector('#settings p:has-text("if you delete your browser data, they are lost")');
   await context.close();
 });
 
@@ -432,12 +455,15 @@ test('this year shows the year total and twelve month columns, this month in red
   await page.click('#scope-year');
   await visible(page, '#year-chart');
   assert.equal(await page.isHidden('#treat'), true);
+  assert.equal(await page.isHidden('#calendar'), true);
+  assert.equal(await page.isHidden('#month-prev'), true);
   assert.equal(await page.locator('#year-chart .col').count(), 12);
   assert.match(await page.getAttribute('#year-chart .col.now', 'aria-label'), /November: €12,96/);
   assert.match(await page.textContent('#stat-euros'), /€19,44/);
   assert.equal(await page.locator('#year-chart table tr').count(), 12);
   await page.click('#scope-month');
   await visible(page, '#treat');
+  await visible(page, '#calendar');
   await context.close();
 });
 

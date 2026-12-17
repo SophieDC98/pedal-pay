@@ -101,6 +101,7 @@ input {
   font-weight: 500;
 }
 input[aria-invalid="true"] { border-bottom-color: var(--error); }
+input[readonly] { color: var(--muted); border-bottom-style: dashed; border-bottom-color: var(--muted); cursor: default; }
 .field-error { color: var(--error); margin: 2px 0 0; font-size: 14px; font-weight: 500; }
 
 .btn {

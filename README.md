@@ -32,7 +32,7 @@ the calendar to change it.
 
 ## Claim your rides in ERPx
 
-1. In Pedal Pay, open Settings and drag the **Fill bike days in ERPx** button to
+1. In Pedal Pay, open Settings and drag the **Fill ERPx** button to
    your favourites bar. (Edge shows a globe next to it; bookmarks like this
    cannot have their own icon.)
 2. Check the month in Pedal Pay's calendar: that's what will be claimed.
@@ -55,15 +55,18 @@ popup explains what to do and changes nothing.
 ## Good to know
 
 - The overview shows this month's money and what it buys at VIVES (click the
-  sentence for another treat), or this year's money month by month.
+  sentence for another treat) above the calendar, or this year's money month
+  by month as a chart, without the calendar.
 - Settings shows the app's version, for example `Version 2026.12.16 ·
   a1b2c3d4`. The second part identifies the fill bookmark's code.
 - After an update, an old fill bookmark says it is out of date: drag it again
   from Settings and delete the old one.
-- Change your km per ride, rate per km or reminder time under Settings.
-  Changes are saved as you type; close Settings with Close.
-- Your rides are stored only in this browser, on this PC. Clearing Edge's site
-  data for Pedal Pay removes them, and the sites you allowed.
+- Change your km per ride or reminder time under Settings. Changes are saved
+  as you type; close Settings with Close. Settings also shows your rate per km,
+  greyed out: the fill bookmark reads it from ERPx, so you cannot change it.
+- Your rides are stored only in this browser, on this PC (see **Data** in
+  Settings). Edge is inclined to keep them, but deleting your browser data for
+  Pedal Pay removes them, and the sites you allowed.
 - Only the days you biked and your km per ride are ever shared, and only with
   sites you allowed.
 - Weekends and Belgian public holidays don't break your streak, and neither do

@@ -31,7 +31,8 @@ Lora: what the money buys, from a short list of VIVES prices, changing when
 the overview opens, when the month is shown again and on a click, never by
 itself. This year shows the year's total and twelve columns: this month red,
 the other months grey as context (checked for colour-blind readers), with
-amounts on hover and focus and a hidden table for screen readers.
+amounts on hover and focus and a hidden table for screen readers; the
+calendar is hidden there, so the year view is the chart alone.
 
 The showcase this came from: pedal-pay-vives-showcase.html (round 3, shared
 with Sophie).

@@ -13,5 +13,6 @@ The app window reloads it when the other window changes it, and never writes
 back its own copy of the allowed sites, so an Allow is not lost.
 
 The app asks the browser to keep its storage persistent, so Edge does not
-clear it by itself when disk space runs low; Settings says whether Edge
-agreed. That does not protect against the user or IT clearing the data.
+clear it by itself when disk space runs low. A Data section in Settings says
+the rides live only in this browser and are lost when the browser data is
+deleted, and whether Edge agreed. That does not protect against the user or IT clearing the data.
