@@ -161,6 +161,9 @@ form > .btn { margin-top: 18px; align-self: flex-start; }
 .year .likeness { margin: 10px 0 0; font-family: var(--cond); font-size: 15px; color: var(--muted); }
 .year .likeness b { font-family: var(--sans); font-weight: 600; color: var(--ink); }
 .year .forest { display: block; width: 100%; height: 128px; margin-top: 8px; }
+.year .forest3d { display: none; width: 100%; height: 150px; margin-top: 8px; }
+#year-chart.has3d .forest { display: none; }
+#year-chart.has3d .forest3d { display: block; }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; height: 112px; align-items: end; border-bottom: 1px solid var(--g40); }
 .col { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .col .barcol { width: 100%; max-width: 20px; background: var(--bar-col); border-radius: 2px 2px 0 0; }

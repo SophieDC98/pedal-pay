@@ -42,5 +42,16 @@ smaller toward the back for depth, that pop up one by one when the year view
 opens and sit still under reduced motion. The trees are cosmetic; the line
 carries the same numbers for screen readers.
 
+That forest can also render as optional low-poly 3D — red trees, grey boulders
+and small bushes, pebbles, grass and flowers, flat-shaded with one light and
+soft shadows. This is the one deliberate exception to the flat, shadowless rule
+above, kept to that single decorative corner. It is a progressive enhancement:
+it replaces the flat forest only where WebGL is present, is drawn with a
+vendored, pinned Three.js (the app's one dependency, cached for offline so the
+site stays self-hosted and offline-ready), and falls back to the flat SVG
+forest everywhere else — which also remains the screen-reader description. The
+flat forest, not the 3D one, is the baseline. `pedal-pay-no3d` in storage forces
+the flat forest.
+
 The showcase this came from: pedal-pay-vives-showcase.html (round 3, shared
 with Sophie).

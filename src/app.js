@@ -219,6 +219,45 @@ function popTree(inner, target) {
 }
 let forestTimers = [];
 let forestAnimate = false;
+
+// Optional low-poly 3D forest (src/forest3d.js), mounted over the SVG when
+// WebGL is available; the SVG stays as the guaranteed fallback. 'pedal-pay-no3d'
+// in storage forces the flat forest (used by the tests).
+let forest3dCanvas = null;
+let forest3dHandle = null;
+function webglSupported() {
+  try { const c = document.createElement('canvas'); return Boolean(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
+  catch { return false; }
+}
+function want3d() {
+  try { if (localStorage.getItem('pedal-pay-no3d')) return false; } catch { /* storage blocked */ }
+  return webglSupported();
+}
+function destroy3d() {
+  try { forest3dHandle?.destroy(); } catch { /* best effort */ }
+  forest3dHandle = null;
+  forest3dCanvas?.remove();
+  forest3dCanvas = null;
+  $('year-chart')?.classList.remove('has3d');
+}
+async function upgrade3d(n, container) {
+  if (!want3d() || !container) return;                 // flat SVG stays
+  if (!forest3dCanvas) {
+    forest3dCanvas = document.createElement('canvas');
+    forest3dCanvas.className = 'forest3d';
+    forest3dCanvas.setAttribute('aria-hidden', 'true');
+  }
+  container.append(forest3dCanvas);                    // the WebGL context persists across re-renders
+  container.classList.add('has3d');
+  try {
+    if (forest3dHandle) { forest3dHandle.update(n); return; }
+    const mod = await import('./forest3d.js');
+    if (!container.isConnected) return;                // left the year view while loading
+    forest3dHandle = await mod.mount(forest3dCanvas, { trees: n });
+  } catch {
+    destroy3d();                                       // any failure → flat SVG
+  }
+}
 function renderForest(n, animate) {
   const g = $('year-forest');
   if (!g) return;
@@ -271,6 +310,7 @@ function renderYear(year, todayKey) {
   const animate = forestAnimate;
   forestAnimate = false;
   renderForest(n, animate);
+  upgrade3d(n, $('year-chart'));
 }
 
 function renderCalendar(todayKey) {
@@ -411,7 +451,7 @@ on('setup-form', 'submit', e => {
 on('prompt-yes', 'click', () => answer(true));
 on('prompt-no', 'click', () => answer(false));
 
-on('scope-month', 'click', () => { if (scope !== 'month') nextTreat(); scope = 'month'; renderMain(); });
+on('scope-month', 'click', () => { if (scope !== 'month') nextTreat(); scope = 'month'; destroy3d(); renderMain(); });
 on('treat', 'click', () => { nextTreat(); renderMain(); });
 on('scope-year', 'click', () => { scope = 'year'; forestAnimate = true; renderMain(); });
 on('month-prev', 'click', () => moveMonth(-1));
