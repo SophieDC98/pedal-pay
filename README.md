@@ -58,7 +58,8 @@ popup explains what to do and changes nothing.
   sentence for another treat) above the calendar, or this year's money month
   by month as a chart, without the calendar. The year view also shows the CO₂
   you saved versus driving as a little forest that pops up when you open it —
-  more saved, more trees — with an encouraging line above it.
+  more saved, more trees — with an encouraging line above it. On browsers with
+  WebGL it can show as a low-poly 3D forest; otherwise it stays flat.
 - Settings shows the app's version, for example `Version 2026.12.17 ·
   a1b2c3d4`. The second part identifies the fill bookmark's code.
 - If you click the fill bookmark anywhere other than ERPx, it warns you and
@@ -102,7 +103,11 @@ ERPx bike allowance script, reused with their consent.
 
 ## For developers
 
-No build step and no dependencies: the site is served as-is.
+No build step: the site is served as-is. The only runtime dependency is a
+vendored, pinned copy of Three.js (`vendor/three.min.js`) for the optional 3D
+forest on the year overview; it is loaded only when that view opens on a
+browser with WebGL, is cached for offline, and the flat SVG forest is the
+fallback. Set `pedal-pay-no3d` in localStorage to force the flat forest.
 
 ```bash
 npm run serve        # http://localhost:8000

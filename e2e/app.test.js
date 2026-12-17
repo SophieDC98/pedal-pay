@@ -38,6 +38,7 @@ async function openApp(today, storage = {}) {
       sessionStorage.setItem('seeded', '1');
       localStorage.setItem('pedal-pay-today', t);
       localStorage.setItem('pedal-pay-now', '09:30');
+      localStorage.setItem('pedal-pay-no3d', '1'); // test the flat SVG forest, not WebGL
       for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
     }
   }, [today, storage]);
