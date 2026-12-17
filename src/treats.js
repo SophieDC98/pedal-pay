@@ -34,6 +34,15 @@ export const GOAL = [
   (h, one) => `Keep pedalling: ${h} for a ${one}.`,
 ];
 
+// Rare hidden lines. Once in a while the treat is one of these jokes instead
+// of a real price, so there is a small surprise for a sharp-eyed colleague.
+// They ignore the amount, so each carries its own highlight.
+export const SECRETS = [
+  { text: "That's half a parking spot in Kortrijk.", highlight: 'half a parking spot' },
+  { text: "That's 0,0001 Teslas.", highlight: '0,0001 Teslas' },
+  { text: 'That buys 3 secret biscuits in the staff room.', highlight: '3 secret biscuits' },
+];
+
 // { count, text, highlight }: how many of the treat the money buys, as a
 // sentence, and the part of it to stand out. Below the price the sentence
 // becomes a goal. `way` picks the wording; any whole number works.

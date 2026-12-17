@@ -3,7 +3,7 @@
 import { toKey, fromKey, monthDays } from './dates.js';
 import { STORAGE_KEY, loadState, saveState, setAnswer, clearAnswer, isSetUp, parseDecimal } from './store.js';
 import { totals, monthlyTotals, streak, promptDue, needsPrompt, formatEuros } from './stats.js';
-import { TREATS, treatMessage } from './treats.js';
+import { TREATS, SECRETS, treatMessage } from './treats.js';
 import { bookmarkUrl, sourceHash, fetchBookmarkSources } from './bookmark.js';
 import { VERSION } from './version.js';
 
@@ -33,6 +33,9 @@ let savedTimer = null;
 // switching to this month and on a click, never by itself.
 let treatIndex = Math.floor(Math.random() * TREATS.length);
 let treatWay = Math.floor(Math.random() * 1000);
+// About one treat in fourteen is a rare hidden line instead of a real price.
+const rollSecret = () => (Math.random() < 1 / 14 ? Math.floor(Math.random() * SECRETS.length) : null);
+let treatSecret = rollSecret();
 
 // The browser tests pin the date and time with 'pedal-pay-today' and 'pedal-pay-now'.
 function pinned(key) {
@@ -154,7 +157,9 @@ function renderMain() {
 }
 
 function renderTreat(euros) {
-  const { text, highlight } = treatMessage(euros, TREATS[treatIndex], treatWay);
+  const { text, highlight } = (treatSecret !== null && euros > 0)
+    ? SECRETS[treatSecret]
+    : treatMessage(euros, TREATS[treatIndex], treatWay);
   const at = text.indexOf(highlight);
   $('treat').innerHTML = `${escapeHtml(text.slice(0, at))}<b>${escapeHtml(highlight)}</b>${escapeHtml(text.slice(at + highlight.length))}`
     + '<span class="next">Click for another</span>';
@@ -163,6 +168,7 @@ function renderTreat(euros) {
 function nextTreat() {
   treatIndex = (treatIndex + 1) % TREATS.length;
   treatWay = Math.floor(Math.random() * 1000);
+  treatSecret = rollSecret();
 }
 
 // Twelve columns: this month red, the others grey as context, future months

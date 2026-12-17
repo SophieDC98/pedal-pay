@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TREATS, BOUGHT, GOAL, treatMessage } from '../src/treats.js';
+import { TREATS, BOUGHT, GOAL, SECRETS, treatMessage } from '../src/treats.js';
 
 const find = one => TREATS.find(t => t.one === one);
 
@@ -47,4 +47,13 @@ test('the goal has its own wordings', () => {
 
 test('any whole number picks a wording', () => {
   assert.equal(treatMessage(71.28, find('luxe sandwich'), BOUGHT.length).text, treatMessage(71.28, find('luxe sandwich'), 0).text);
+});
+
+test('the rare hidden lines each highlight a part of themselves', () => {
+  assert.ok(SECRETS.length >= 3);
+  for (const s of SECRETS) {
+    assert.ok(s.text.includes(s.highlight), s.text);
+    assert.equal(s.text.split(s.highlight).length, 2, `highlight once: ${s.text}`);
+  }
+  assert.ok(SECRETS.some(s => /parking spot in Kortrijk/.test(s.text)));
 });
