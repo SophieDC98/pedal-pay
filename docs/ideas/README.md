@@ -15,4 +15,4 @@ Each idea gets one line below, a link and a few words.
 - [Car allowance](car-allowance.md) logging car commutes as well.
 - [Backup](backup.md) exporting the logged rides to a file and importing them again.
 - [Claimed months](claimed-months.md) marking months already filled into ERPx.
-- [3D forest](3d-forest.md) optional low-poly 3D trees on the year overview.
+- [Low-poly forest](low-poly-forest.md) optional low-poly 3D trees on the year overview.

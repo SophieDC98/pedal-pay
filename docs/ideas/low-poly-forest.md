@@ -1,4 +1,4 @@
-# 3D forest
+# Low-poly forest
 
 Status: built. See [Look](../adr/look.md).
 
