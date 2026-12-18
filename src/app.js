@@ -3,7 +3,8 @@
 import { toKey, fromKey, monthDays } from './dates.js';
 import { STORAGE_KEY, loadState, saveState, setAnswer, clearAnswer, isSetUp, parseDecimal } from './store.js';
 import { totals, monthlyTotals, streak, promptDue, needsPrompt, formatEuros, co2SavedKg, forestTrees, forestPraise } from './stats.js';
-import { TREATS, SECRETS, treatMessage } from './treats.js';
+import { TREATS, SECRET_COUNT, secretLine, treatMessage } from './treats.js';
+import { LOCALES, pickLanguage, tr } from './i18n.js';
 import { bookmarkUrl, sourceHash, fetchBookmarkSources } from './bookmark.js';
 import { VERSION } from './version.js';
 
@@ -16,16 +17,29 @@ function on(id, type, fn) {
 }
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 const views = ['setup', 'main', 'settings'];
-const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
-const monthShort = new Intl.DateTimeFormat('en-GB', { month: 'short' });
-const monthOnly = new Intl.DateTimeFormat('en-GB', { month: 'long' });
-const MONTH_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const SMILE = '<svg width="22" height="11" viewBox="0 0 22 11" aria-hidden="true"><path d="M2 0a9 9 0 0 0 18 0" fill="none" stroke="#E00020" stroke-width="4"/></svg>';
-const dayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SAVED_MS = 900;
 
 let state = loadState(storage);
+
+// The language: the one chosen in Settings, otherwise Edge's. Dates follow it;
+// money stays Belgian (€71,28) in every language.
+let lang = 'en';
+let monthName, monthShort, monthOnly, dayName;
+const t = (key, values) => tr(lang, key, values);
+
+function applyLanguage() {
+  lang = pickLanguage(state.language, navigator.languages);
+  const locale = LOCALES[lang];
+  monthName = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+  monthShort = new Intl.DateTimeFormat(locale, { month: 'short' });
+  monthOnly = new Intl.DateTimeFormat(locale, { month: 'long' });
+  dayName = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  document.documentElement.lang = lang;
+  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
+}
+applyLanguage();
 let scope = 'month';
 let shown = null; // { year, month0 } of the calendar
 let lastDay = null; // the day the screens were last set up for
@@ -35,7 +49,7 @@ let savedTimer = null;
 let treatIndex = Math.floor(Math.random() * TREATS.length);
 let treatWay = Math.floor(Math.random() * 1000);
 // About one treat in fourteen is a rare hidden line instead of a real price.
-const rollSecret = () => (Math.random() < 1 / 14 ? Math.floor(Math.random() * SECRETS.length) : null);
+const rollSecret = () => (Math.random() < 1 / 14 ? Math.floor(Math.random() * SECRET_COUNT) : null);
 let treatSecret = rollSecret();
 
 // The browser tests pin the date and time with 'pedal-pay-today' and 'pedal-pay-now'.
@@ -119,7 +133,7 @@ function answer(ride) {
 }
 
 const kmText = n => n.toLocaleString('nl-BE');
-const ridesText = n => `${n} ${n === 1 ? 'ride' : 'rides'}`;
+const ridesText = n => t('rides', { n });
 const escapeHtml = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // The money in big type: a small euro sign, then the amount the Belgian way.
@@ -138,8 +152,8 @@ function renderMain() {
   $('scope-year').setAttribute('aria-pressed', String(scope === 'year'));
   showMoney(sum.euros);
   $('stat-period').textContent = scope === 'year'
-    ? `earned in ${year}`
-    : `earned in ${monthOnly.format(new Date(shown.year, shown.month0, 1))}`;
+    ? t('earned_in_year', { year })
+    : t('earned_in', { period: monthOnly.format(new Date(shown.year, shown.month0, 1)) });
   $('stat-km').textContent = kmText(sum.km);
   $('stat-rides').textContent = ridesText(sum.rides);
 
@@ -150,7 +164,7 @@ function renderMain() {
   if (scope === 'year') renderYear(year, todayKey);
 
   const n = streak(state, todayKey);
-  $('stat-streak').innerHTML = `${SMILE}${n} ${n === 1 ? 'day' : 'days'} in a row`;
+  $('stat-streak').innerHTML = `${SMILE}${escapeHtml(t('days_in_a_row', { n }))}`;
   $('stat-streak').hidden = n === 0 || scope !== 'month';
 
   $('month-label').textContent = monthName.format(new Date(shown.year, shown.month0, 1));
@@ -159,18 +173,18 @@ function renderMain() {
   const next = new Date(shown.year, shown.month0 + 1, 1);
   $('month-prev').innerHTML = `<span class="chev" aria-hidden="true">‹</span> ${monthShort.format(prev)}`;
   $('month-next').innerHTML = `${monthShort.format(next)} <span class="chev" aria-hidden="true">›</span>`;
-  $('month-prev').setAttribute('aria-label', `Previous month: ${monthName.format(prev)}`);
-  $('month-next').setAttribute('aria-label', `Next month: ${monthName.format(next)}`);
+  $('month-prev').setAttribute('aria-label', t('prev_month', { month: monthName.format(prev) }));
+  $('month-next').setAttribute('aria-label', t('next_month', { month: monthName.format(next) }));
   renderCalendar(todayKey);
 }
 
 function renderTreat(euros) {
   const { text, highlight } = (treatSecret !== null && euros > 0)
-    ? SECRETS[treatSecret]
-    : treatMessage(euros, TREATS[treatIndex], treatWay);
+    ? secretLine(treatSecret, lang)
+    : treatMessage(euros, TREATS[treatIndex], treatWay, lang);
   const at = text.indexOf(highlight);
   $('treat').innerHTML = `${escapeHtml(text.slice(0, at))}<b>${escapeHtml(highlight)}</b>${escapeHtml(text.slice(at + highlight.length))}`
-    + '<span class="next">Click for another</span>';
+    + `<span class="next">${escapeHtml(t('click_for_another'))}</span>`;
 }
 
 function nextTreat() {
@@ -294,27 +308,27 @@ function renderYear(year, todayKey) {
   const max = Math.max(1, ...months.map(m => m.euros));
   const names = months.map((_, i) => monthOnly.format(new Date(year, i, 1)));
   const cols = months.map((m, i) => {
-    const aria = future(i) ? `${names[i]}: still to come` : `${names[i]}: ${formatEuros(m.euros)} over ${kmText(m.km)} km`;
-    const tip = future(i) ? `${escapeHtml(names[i])}<br>still to come` : `${escapeHtml(names[i])}<br>${escapeHtml(formatEuros(m.euros))} · ${kmText(m.km)} km`;
+    const aria = future(i) ? `${names[i]}: ${t('still_to_come')}` : t('col_aria', { month: names[i], euros: formatEuros(m.euros), km: kmText(m.km) });
+    const tip = future(i) ? `${escapeHtml(names[i])}<br>${escapeHtml(t('still_to_come'))}` : `${escapeHtml(names[i])}<br>${escapeHtml(formatEuros(m.euros))} · ${kmText(m.km)} km`;
     const height = future(i) ? 6 : Math.max(m.euros > 0 ? 4 : 1, Math.round(m.euros / max * 90));
     const value = i === nowMonth ? `<span class="val" style="bottom:${height + 4}px">${formatEuros(m.euros)}</span>` : '';
     const cls = `col${i === nowMonth ? ' now' : ''}${future(i) ? ' fut' : ''}`;
     return `<div class="${cls}" tabindex="0" aria-label="${escapeHtml(aria)}">${value}`
       + `<div class="barcol" style="height:${height}px"></div><div class="tip" aria-hidden="true">${tip}</div></div>`;
   }).join('');
-  const letters = MONTH_LETTERS.map((l, i) => `<span${i === nowMonth ? ' class="now"' : ''}>${l}</span>`).join('');
-  const rows = months.map((m, i) => `<tr><th>${names[i]}</th><td>${future(i) ? 'still to come' : formatEuros(m.euros)}</td></tr>`).join('');
+  const letters = names.map(name => name.charAt(0).toUpperCase()).map((l, i) => `<span${i === nowMonth ? ' class="now"' : ''}>${l}</span>`).join('');
+  const rows = months.map((m, i) => `<tr><th>${names[i]}</th><td>${future(i) ? escapeHtml(t('still_to_come')) : formatEuros(m.euros)}</td></tr>`).join('');
   const totalKm = Math.round(months.reduce((a, m) => a + m.km, 0) * 100) / 100;
   const kg = co2SavedKg(totalKm);
   const n = forestTrees(kg);
   const caption = n > 0
-    ? `<b>${escapeHtml(forestPraise(n))}</b> ${kg} kg of CO₂ saved, taking the role of ${n} ${n === 1 ? 'tree' : 'trees'}.`
-    : '<b>Start riding to grow your forest.</b>';
-  $('year-chart').innerHTML = `<h2>Your bike year</h2><div class="cols">${cols}</div>`
+    ? `<b>${escapeHtml(forestPraise(n, lang))}</b> ${escapeHtml(t('forest_caption', { kg, n }))}`
+    : `<b>${escapeHtml(t('forest_start'))}</b>`;
+  $('year-chart').innerHTML = `<h2>${escapeHtml(t('your_bike_year'))}</h2><div class="cols">${cols}</div>`
     + `<div class="months" aria-hidden="true">${letters}</div>`
     + `<p class="likeness">${caption}</p>`
     + `<svg class="forest" viewBox="0 0 320 128" preserveAspectRatio="none" aria-hidden="true"><g id="year-forest"></g></svg>`
-    + `<table class="sr"><caption>Money earned per month in ${year}</caption>${rows}</table>`;
+    + `<table class="sr"><caption>${escapeHtml(t('money_table', { year }))}</caption>${rows}</table>`;
   const animate = forestAnimate;
   forestAnimate = false;
   renderForest(n, animate);
@@ -324,7 +338,7 @@ function renderYear(year, todayKey) {
 function renderCalendar(todayKey) {
   const cal = $('calendar');
   cal.replaceChildren();
-  for (const w of WEEKDAYS) {
+  for (const w of t('weekdays')) {
     const el = document.createElement('div');
     el.className = 'weekday';
     el.textContent = w;
@@ -345,7 +359,7 @@ function renderCalendar(todayKey) {
     if (d.key === todayKey) { b.classList.add('today'); b.setAttribute('aria-current', 'date'); }
     b.disabled = d.key > todayKey;
     b.setAttribute('aria-pressed', String(ride));
-    b.setAttribute('aria-label', `${d.day} ${monthName.format(fromKey(d.key))}${ride ? ', ride' : ''}`);
+    b.setAttribute('aria-label', `${d.day} ${monthName.format(fromKey(d.key))}${ride ? t('day_ride') : ''}`);
     cal.append(b);
   }
 }
@@ -364,7 +378,7 @@ function readSetupKm() {
   const value = parseDecimal(input.value);
   input.setAttribute('aria-invalid', String(value === null));
   error.hidden = value !== null;
-  error.textContent = value === null ? 'Enter a number above 0, like 18 or 12,5' : '';
+  error.textContent = value === null ? t('error_km') : '';
   return value;
 }
 
@@ -373,7 +387,7 @@ function readReminder() {
   const ok = /^\d{2}:\d{2}$/.test(input.value);
   input.setAttribute('aria-invalid', String(!ok));
   $('settings-reminder-error').hidden = ok;
-  $('settings-reminder-error').textContent = ok ? '' : 'Pick a time, like 09:00';
+  $('settings-reminder-error').textContent = ok ? '' : t('error_time');
   return ok ? input.value : null;
 }
 
@@ -386,10 +400,11 @@ async function notify() {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = await navigator.serviceWorker?.ready;
     if (!reg) return;
-    await reg.showNotification('Did you bike to work today?', {
+    await reg.showNotification(t('notify_title'), {
       tag: 'morning-prompt',
       icon: './icons/icon-192.png',
-      actions: [{ action: 'yes', title: 'Yes' }, { action: 'no', title: 'No' }],
+      lang,
+      actions: [{ action: 'yes', title: t('yes') }, { action: 'no', title: t('no') }],
     });
   } catch { /* the overlay still works */ }
 }
@@ -404,16 +419,16 @@ async function closeNotification() {
 // The fill bookmark is built from the app's own files, for this app's address.
 async function buildFillBookmark() {
   const link = $('fill-bookmark-link');
-  $('app-version').textContent = `Version ${VERSION}`;
+  $('app-version').textContent = t('version', { v: VERSION });
   try {
     const sources = await fetchBookmarkSources();
     const build = await sourceHash(sources);
     link.href = bookmarkUrl(sources, new URL('./', location.href).href, build);
-    link.textContent = 'Fill ERPx';
-    $('app-version').textContent = `Version ${VERSION} · ${build}`;
+    link.textContent = t('bookmark_name');
+    $('app-version').textContent = `${t('version', { v: VERSION })} · ${build}`;
   } catch {
     link.removeAttribute('href');
-    link.textContent = 'The fill bookmark could not be built offline. Try again when online.';
+    link.textContent = t('bookmark_offline');
   }
 }
 on('fill-bookmark-link', 'click', e => e.preventDefault());
@@ -434,7 +449,7 @@ async function showStorageKept() {
   const kept = await keepStorage();
   $('storage-kept').textContent = kept
     ? ''
-    : 'Edge may clear your rides when disk space runs low. Installing Pedal Pay as an app usually prevents that.';
+    : t('storage_may_clear');
 }
 
 // Asked once, from the Start button, so the browser accepts the request.
@@ -481,6 +496,7 @@ on('open-settings', 'click', () => {
   $('settings-km').value = formatNumber(state.kmPerRide);
   $('settings-rate').value = formatNumber(state.ratePerKm);
   $('settings-reminder').value = state.reminderTime;
+  $('settings-language').value = state.language || 'auto';
   for (const f of ['km', 'reminder']) {
     $(`settings-${f}`).removeAttribute('aria-invalid');
     $(`settings-${f}-error`).hidden = true;
@@ -504,12 +520,23 @@ function saveSettingsField(field) {
   const value = parseDecimal(input.value);
   input.setAttribute('aria-invalid', String(value === null));
   error.hidden = value !== null;
-  error.textContent = value === null ? 'Enter a number above 0, like 18 or 0,36' : '';
+  error.textContent = value === null ? t('error_km') : '';
   if (value !== null) save({ ...state, [name]: value });
 }
 for (const field of ['km', 'reminder']) {
   on(`settings-${field}`, 'input', () => saveSettingsField(field));
 }
+// A new language shows at once, on every screen and in the fill popup.
+on('settings-language', 'change', () => {
+  const value = $('settings-language').value;
+  save({ ...state, language: value === 'auto' ? null : value });
+  applyLanguage();
+  for (const f of ['km', 'reminder']) {
+    if (!$(`settings-${f}-error`).hidden) saveSettingsField(f);
+  }
+  buildFillBookmark();
+  showStorageKept();
+});
 on('settings-form', 'submit', e => e.preventDefault());
 on('settings-close', 'click', () => { showMain(); refresh(); });
 
@@ -530,6 +557,7 @@ window.addEventListener('focus', refresh);
 window.addEventListener('storage', e => {
   if (e.key !== STORAGE_KEY) return;
   state = loadState(storage);
+  applyLanguage();
   if (!$('main').hidden) renderMain();
 });
 setInterval(refresh, 60 * 1000);

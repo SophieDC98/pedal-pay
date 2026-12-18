@@ -87,4 +87,6 @@ test('the forest headline grows with the forest', () => {
   assert.equal(forestPraise(5), 'Your grove is filling in.');
   assert.equal(forestPraise(12), "You've raised a proper forest.");
   assert.equal(forestPraise(20), "You've grown a whole woodland.");
+  assert.equal(forestPraise(9, 'nl'), 'Je hebt een klein bos laten groeien.');
+  assert.equal(forestPraise(1, 'de'), 'Ihr Wald fängt an.');
 });

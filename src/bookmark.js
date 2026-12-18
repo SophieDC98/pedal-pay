@@ -13,7 +13,7 @@ export function bundle(sources) {
 }
 
 // The files the bookmark is made of, relative to the app.
-export const BOOKMARK_FILES = ['src/dates.js', 'src/fill-logic.js', 'fill/panel.js'];
+export const BOOKMARK_FILES = ['src/dates.js', 'src/fill-logic.js', 'src/i18n.js', 'fill/panel.js'];
 
 // A short fingerprint of the bookmark code. It changes whenever that code
 // changes, so the app can tell an outdated bookmark from a current one.

@@ -31,8 +31,8 @@ after(async () => {
   server?.kill();
 });
 
-async function openApp(today, storage = {}) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+async function openApp(today, storage = {}, options = {}) {
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'en-GB', ...options });
   await context.addInitScript(([t, s]) => {
     if (!sessionStorage.getItem('seeded')) {
       sessionStorage.setItem('seeded', '1');
@@ -560,3 +560,69 @@ async function decodePixel(png) {
   await p.close();
   return { data };
 }
+
+// ---- Languages: Dutch, English, French and German (see docs/adr/hosting.md). ----
+const stateIn = language => JSON.stringify({ version: 1, kmPerRide: 18, ratePerKm: 0.36, language, answers: { '2026-11-16': true, '2026-11-17': true } });
+
+test('Settings has a language choice; Dutch changes the whole app and is kept', async () => {
+  const { page, context, errors } = await openApp('2026-11-21', { 'pedal-pay': stateIn(null) });
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'This month');
+  await page.click('#open-settings');
+  await visible(page, '#settings');
+  assert.equal(await page.inputValue('#settings-language'), 'auto');
+  assert.deepEqual(await page.$$eval('#settings-language option', os => os.map(o => o.textContent)),
+    ["Automatic (Edge's language)", 'Nederlands', 'English', 'Français', 'Deutsch']);
+  await page.selectOption('#settings-language', 'nl');
+  assert.match(await page.textContent('#settings h1'), /^Instellingen/);
+  assert.equal(await page.textContent('label[for="settings-km"]'), 'Km per rit, heen en terug');
+  assert.equal(await page.getAttribute('html', 'lang'), 'nl');
+  await page.click('#settings-close');
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'Deze maand');
+  assert.equal(await page.textContent('#stat-period'), 'verdiend in november');
+  assert.equal(await page.textContent('#stat-rides'), '2 ritten');
+  assert.equal(await page.textContent('#month-label'), 'november 2026');
+  assert.equal(await page.textContent('#calendar .weekday'), 'ma');
+  await page.reload();
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-year'), 'Dit jaar');
+  await page.click('#scope-year');
+  assert.match(await page.textContent('#year-chart h2'), /Jouw fietsjaar/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a French Edge starts in French, before anything is chosen', async () => {
+  const { page, context } = await openApp('2026-11-17', {}, { locale: 'fr-BE' });
+  await visible(page, '#setup');
+  assert.match(await page.textContent('#setup h1'), /^Bienvenue/);
+  assert.equal(await page.textContent('label[for="setup-km"]'), 'Km par trajet, aller-retour');
+  assert.equal(await page.textContent('#setup-save'), 'Commencer');
+  await page.fill('#setup-km', 'abc');
+  await page.click('#setup-save');
+  assert.match(await page.textContent('#setup-km-error'), /Entrez un nombre/);
+  await page.fill('#setup-km', '18');
+  await page.click('#setup-save');
+  await visible(page, '#prompt');
+  assert.equal(await page.textContent('#prompt-question'), "Venu au travail à vélo aujourd'hui ?");
+  assert.equal(await page.textContent('#prompt-yes'), 'Oui');
+  assert.match(await page.textContent('#prompt-date'), /mardi 17 novembre/);
+  await context.close();
+});
+
+test('a language chosen in Settings wins over Edge; Automatic goes back to Edge', async () => {
+  const { page, context } = await openApp('2026-11-21', { 'pedal-pay': stateIn('nl') }, { locale: 'de-DE' });
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'Deze maand');
+  await page.click('#open-settings');
+  assert.equal(await page.inputValue('#settings-language'), 'nl');
+  await page.selectOption('#settings-language', 'auto');
+  assert.match(await page.textContent('#settings h1'), /^Einstellungen/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pedal-pay')).language);
+  assert.equal(saved, null);
+  await page.click('#settings-close');
+  assert.equal(await page.textContent('#scope-month'), 'Diesen Monat');
+  assert.equal(await page.textContent('#stat-rides'), '2 Fahrten');
+  await context.close();
+});

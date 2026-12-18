@@ -1,6 +1,7 @@
 // The numbers on the main screen, the streak, and when to show the morning prompt.
 
 import { fromKey, toKey, isWorkday } from './dates.js';
+import { TEXT } from './i18n.js';
 
 export function totals(state, { year, month0 }) {
   const prefix = month0 === undefined
@@ -33,13 +34,10 @@ export function forestTrees(kg) {
 }
 
 // The headline above the forest, growing with it.
-export function forestPraise(n) {
+export function forestPraise(n, lang = 'en') {
   if (n <= 0) return '';
-  if (n <= 2) return 'Your forest is starting.';
-  if (n <= 5) return 'Your grove is filling in.';
-  if (n <= 9) return "You've grown a small forest.";
-  if (n <= 15) return "You've raised a proper forest.";
-  return "You've grown a whole woodland.";
+  const steps = (TEXT[lang] || TEXT.en).forest_praise;
+  return steps[[2, 5, 9, 15].filter(top => n > top).length];
 }
 
 // Days in a row with a ride, counting back from today. A marked weekend or

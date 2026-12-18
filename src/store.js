@@ -8,8 +8,10 @@ export const STORAGE_KEY = 'pedal-pay';
 // The rate per km until ERPx tells the app the real one.
 export const DEFAULT_RATE = 0.36;
 
+// language: null follows Edge's language; 'nl', 'en', 'fr' or 'de' is a choice
+// made in Settings.
 export function emptyState() {
-  return { version: 1, kmPerRide: null, ratePerKm: DEFAULT_RATE, reminderTime: '09:00', allowedSites: [], answers: {} };
+  return { version: 1, kmPerRide: null, ratePerKm: DEFAULT_RATE, reminderTime: '09:00', language: null, allowedSites: [], answers: {} };
 }
 
 export function loadState(storage) {

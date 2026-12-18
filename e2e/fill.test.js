@@ -44,8 +44,8 @@ const stateWith = (answers, extra = {}) => JSON.stringify({
 
 // A browser where the app holds these answers; the fake ERPx starts with a
 // bike line on 3 November.
-async function newContext(answers = { ...ride(['2026-11-03', '2026-11-16', '2026-11-17']), '2026-11-18': false }, extra) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+async function newContext(answers = { ...ride(['2026-11-03', '2026-11-16', '2026-11-17']), '2026-11-18': false }, extra, locale = 'en-GB') {
+  const context = await browser.newContext({ serviceWorkers: 'block', locale });
   if (answers !== null) {
     await context.addInitScript(s => {
       if (location.hostname === 'localhost' && !localStorage.getItem('pedal-pay')) {
@@ -379,5 +379,29 @@ test('clicked on the wrong site, the bookmark warns and changes nothing', async 
   await page.evaluate(code => { (0, eval)(code); }, bookmarkCode);
   await page.waitForSelector('#pedal-pay-message:has-text("only works on your ERPx")');
   assert.equal(await popupSeen, false);
+  await context.close();
+});
+
+test('the small window and the popup speak the app\'s language', async () => {
+  const context = await newContext(undefined, { language: 'de' }, 'en-GB');
+  const { page, popup } = await clickBookmark(context);
+  await popup.waitForSelector('#handoff-ask:not([hidden])');
+  assert.equal(await popup.textContent('#handoff-ask h1'), 'Ihre Fahrten mit ERPx teilen?');
+  assert.equal(await popup.textContent('#handoff-allow'), 'Erlauben');
+  await clickInPopup(popup, '#handoff-allow');
+  await page.waitForSelector('#pedal-pay-go');
+  assert.equal(await message(page), 'Welchen Monat möchten Sie hinzufügen?');
+  assert.equal(await page.textContent('#pedal-pay-go'), 'November in ERPx hinzufügen');
+  await chooseMonth(page);
+  await doneWith(page, '2 hinzugefügt');
+  // ERPx's own data stays Dutch, whatever the language.
+  assert.equal(await page.evaluate(() => window.fake.purpose.value), 'Fietsvergoeding november 2026');
+  await context.close();
+});
+
+test('before the app answers, the popup follows Edge\'s language', async () => {
+  const context = await newContext(undefined, {}, 'nl-BE');
+  const { page } = await clickBookmark(context);
+  assert.equal(await message(page), 'Je ritten ophalen uit Pedal Pay…');
   await context.close();
 });
