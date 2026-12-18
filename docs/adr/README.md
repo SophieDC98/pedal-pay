@@ -23,7 +23,7 @@ it to find which decisions bear on a piece of work.
 ## App
 
 - [Morning prompt](morning-prompt.md) a strip over the main screen at the reminder time, plus a notification.
-- [Hosting](hosting.md) static site on GitHub Pages, in English.
+- [Hosting](hosting.md) static site on GitHub Pages, in Dutch, English, French and German.
 - [Look](look.md) yellow bike on brick orange, night navy in dark mode, round days.
 
 ## ERPx
