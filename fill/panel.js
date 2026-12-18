@@ -33,20 +33,18 @@ const ERPx = {
   addExpenseLine() {
     document.querySelector('[data-u4id="addExpenseLine"]').click();
   },
-  selectExpenseType(code) {
-    const editor = Ext.ComponentQuery.query('combobox').find(x => x.name === 'expenseType');
+  selectExpenseType(editor, code) {
     editor.select(editor.getStore().findRecord('value', code));
   },
-  setDate(date) {
-    Ext.ComponentQuery.query('datefield').find(x => x.name === 'expenseDate').setValue(date);
+  setDate(editor, date) {
+    editor.setValue(date);
   },
-  setQuantity(km) {
-    const editor = Ext.ComponentQuery.query('numberfield').find(x => x.name === 'quantity');
+  setQuantity(editor, km) {
     editor.setValue(km);
     editor.triggerBlur?.();
   },
-  commit() {
-    expenseGrid().editingPlugin?.completeEdit();
+  commit(grid) {
+    grid.editingPlugin?.completeEdit();
   },
   // Throws when the expense grid is not there; skips a line it cannot read.
   existingDates() {
@@ -133,9 +131,9 @@ function sameDay(value, key) {
   const date = value instanceof Date ? value : new Date(value);
   return !Number.isNaN(date.getTime()) && toKey(date) === key;
 }
-function hasBikeLine(key) {
+function hasBikeLine(grid, key) {
   let found = false;
-  expenseGrid().getStore().each(r => {
+  grid.getStore().each(r => {
     if (sameDay(r.get('expenseDate'), key) && isBikeLine(r.get('expenseType'))) found = true;
   });
   return found;
@@ -164,30 +162,38 @@ async function setAndHold(set, holds, what, holdMs, timeoutMs = 10000) {
 }
 
 // Adds one bike allowance line, waiting for ERPx after every step, then
-// checks the line was saved with this date.
-async function createBikeExpense(key, km) {
-  const grid = expenseGrid();
+// checks the line was saved with this date. The row editor's fields are looked
+// up once the line is open: searching ERPx's thousands of components on every
+// check made the page stutter.
+async function createBikeExpense(grid, key, km) {
   ERPx.addExpenseLine();
-  await waitUntil(() => isShown(editorField('combobox', 'expenseType')) && grid.editingPlugin?.editing !== false, 'open a new line');
+  let type = null;
+  await waitUntil(() => {
+    if (grid.editingPlugin?.editing === false) return false;
+    type = type || editorField('combobox', 'expenseType');
+    return isShown(type);
+  }, 'open a new line');
+  const date = editorField('datefield', 'expenseDate');
+  const quantity = editorField('numberfield', 'quantity');
   await setAndHold(
-    () => ERPx.selectExpenseType('FIETSVG'),
-    () => { const v = editorField('combobox', 'expenseType').getValue?.(); return v === undefined || v === 'FIETSVG'; },
+    () => ERPx.selectExpenseType(type, 'FIETSVG'),
+    () => { const v = type.getValue?.(); return v === undefined || v === 'FIETSVG'; },
     'category', 400); // long enough for ERPx's defaults to arrive
   await setAndHold(
-    () => ERPx.setDate(fromKey(key)),
-    () => { const f = editorField('datefield', 'expenseDate'); return !f.getValue || sameDay(f.getValue(), key); },
+    () => ERPx.setDate(date, fromKey(key)),
+    () => !date.getValue || sameDay(date.getValue(), key),
     'date', 150);
   await setAndHold(
-    () => ERPx.setQuantity(km),
-    () => { const f = editorField('numberfield', 'quantity'); return !f.getValue || Number(f.getValue()) === Number(km); },
+    () => ERPx.setQuantity(quantity, km),
+    () => !quantity.getValue || Number(quantity.getValue()) === Number(km),
     'km', 150);
   // The date once more: a late default must not slip through while the km were set.
   await setAndHold(
-    () => ERPx.setDate(fromKey(key)),
-    () => { const f = editorField('datefield', 'expenseDate'); return !f.getValue || sameDay(f.getValue(), key); },
+    () => ERPx.setDate(date, fromKey(key)),
+    () => !date.getValue || sameDay(date.getValue(), key),
     'date', 0);
-  ERPx.commit();
-  await waitUntil(() => !grid.editingPlugin?.editing && hasBikeLine(key), 'save the line');
+  ERPx.commit(grid);
+  await waitUntil(() => !grid.editingPlugin?.editing && hasBikeLine(grid, key), 'save the line');
 }
 
 /////////////////////////////////////////////////////////////
@@ -257,7 +263,7 @@ const WHY_NOT = {
 
 const STYLE = `
 #${PANEL_ID}{--pp-bg:#FFFFFF;--pp-ink:#1E1E1E;--pp-muted:#666666;--pp-line:#CCCCCC;--pp-red:#E00020;--pp-track:#999999;
-  position:fixed;top:min(80px,6vh);right:20px;z-index:999999;width:360px;max-width:calc(100vw - 40px);max-height:calc(100vh - min(80px,6vh) - 16px);overflow:auto;
+  position:fixed;top:12vh;left:0;right:0;margin:0 auto;z-index:999999;width:360px;max-width:calc(100vw - 40px);max-height:calc(88vh - 16px);overflow:auto;
   background:var(--pp-bg);color:var(--pp-ink);border:1px solid #1E1E1E;font:15px/1.5 "Poppins",Arial,sans-serif;font-variant-numeric:tabular-nums}
 @media (prefers-color-scheme: dark){#${PANEL_ID}{--pp-bg:#1E1E1E;--pp-ink:#FFFFFF;--pp-muted:#CCCCCC;--pp-line:#333333;--pp-track:#666666;border-color:#666666}}
 #${PANEL_ID} *{box-sizing:border-box;font:inherit;color:inherit}
@@ -280,6 +286,8 @@ const STYLE = `
 #${PANEL_ID} .pp-go{width:100%;min-height:42px;margin-top:4px;background:#E00020;border:2px solid #E00020;color:#FFFFFF;font-weight:600}
 #${PANEL_ID} .pp-fine{margin:0;font-size:14px}
 #${PANEL_ID} .pp-road{position:relative;height:40px}
+#${PANEL_ID} .pp-road.pp-playable{height:150px;cursor:pointer}
+#${PANEL_ID} .pp-hint{position:absolute;left:0;right:0;top:38%;text-align:center;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:15px;color:var(--pp-muted)}
 #${PANEL_ID} .pp-line{position:absolute;left:0;right:22px;bottom:9px;height:2px;background:var(--pp-track)}
 #${PANEL_ID} .pp-fill{position:absolute;left:0;bottom:7px;height:6px;width:0;background:#E00020;transition:width .3s ease}
 #${PANEL_ID} .pp-finish{position:absolute;right:0;bottom:4px;width:22px;height:11px;border:4px solid #E00020;border-top:0;border-radius:0 0 11px 11px}
@@ -322,11 +330,16 @@ function attachGame({ road, totalDays, getDone, monthName }) {
   let W = 0, H = 150, dpr = 1, shown = 0, y = 0, vy = 0, onGround = true;
   let obstacles = [], spawn = 130, confetti = [], ac = null;
   const alive = () => Boolean(document.getElementById(PANEL_ID));
-  const groundY = () => H - 30;
+  const groundY = () => H - 10; // the same height as the road before the game starts
   const slideX = p => 18 + (W - 100) * p;
   const real = () => Math.max(0, Math.min(1, (Number(getDone()) || 0) / (totalDays || 1)));
   const message = () => document.getElementById('pedal-pay-message');
-  const typing = () => { const a = document.activeElement; return Boolean(a) && (/^(input|textarea|select)$/i.test(a.tagName) || a.isContentEditable); };
+  let hops = 0, acc = 0;
+  const STEP = 1 / 120;
+  if (!reduce) {
+    road.classList.add('pp-playable');
+    road.append(el('span', { class: 'pp-hint', 'aria-hidden': 'true' }, T('play_hint')));
+  }
 
   function size() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -376,26 +389,32 @@ function attachGame({ road, totalDays, getDone, monthName }) {
     for (let i = 0; i < 90; i++) confetti.push({ x: W/2, y: H/2, vx:(Math.random()-.5)*320, vy:(Math.random()-.9)*340,
       c:[RED, INK, '#FFC400', '#FFF'][i%4], a:Math.random()*6, s:4+Math.random()*4 });
   }
-  function hop() { if (started && !failed && onGround) { vy = -560; onGround = false; } }
+  function hop() { if (started && !failed && onGround) { vy = -560; onGround = false; canvas.dataset.hops = String(++hops); } }
   function begin() {
     if (started || stopped || reduce || !alive()) return;
     started = true; road.style.display = 'none'; canvas.style.display = 'block';
-    size(); shown = real(); y = 0; vy = -560; onGround = false; last = performance.now();
+    size(); shown = real(); y = 0; vy = -560; onGround = false; last = performance.now(); acc = 0;
     audio(); requestAnimationFrame(loop);
   }
   function loop(now) {
     if (!alive()) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // Real time in small fixed steps, so a busy ERPx neither slows the game
+    // down nor lets a cone skip through the bike. A long freeze counts as at
+    // most a tenth of a second, so it never causes a crash you could not see.
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
     ctx.clearRect(0, 0, W, H);
     const target = real();
     shown += (target - shown) * Math.min(1, dt * 6);
     const bikeX = slideX(shown);
-    if (started && !failed && !stopped) {
-      vy += 1800 * dt; y -= vy * dt; if (y <= 0) { y = 0; vy = 0; onGround = true; }
+    acc += dt;
+    while (acc >= STEP) {
+      acc -= STEP;
+      if (!started || failed || stopped) continue;
+      vy += 1800 * STEP; y -= vy * STEP; if (y <= 0) { y = 0; vy = 0; onGround = true; }
       const sp = 190 + shown * 90;
-      spawn -= sp * dt;
+      spawn -= sp * STEP;
       if (spawn <= 0 && target < 0.95) { obstacles.push({ x: W + 10 }); spawn = 150 + Math.random() * 190; }
-      for (const o of obstacles) o.x -= sp * dt;
+      for (const o of obstacles) o.x -= sp * STEP;
       obstacles = obstacles.filter(o => o.x > -20);
       const bx = bikeX + 4;
       for (const o of obstacles) { if (bx < o.x + 16 && bx + 32 > o.x + 2 && y < 24) fail(); }
@@ -412,15 +431,27 @@ function attachGame({ road, totalDays, getDone, monthName }) {
     }
     requestAnimationFrame(loop);
   }
-  const onKey = e => { if (e.code !== 'Space' || typing() || !alive()) return; e.preventDefault(); started ? hop() : begin(); };
-  document.addEventListener('keydown', onKey);
+  // While the fill runs, Space belongs to the game: ERPx keeps moving the
+  // focus into its own fields, and a space typed there would only do harm.
+  const onKey = e => {
+    if (e.code !== 'Space' || !alive() || stopped || reduce) return;
+    e.preventDefault();
+    e.stopPropagation();
+    started ? hop() : begin();
+  };
+  const swallow = e => { if (e.code === 'Space' && alive() && !stopped && !reduce) { e.preventDefault(); e.stopPropagation(); } };
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('keypress', swallow, true);
+  window.addEventListener('keyup', swallow, true);
   road.addEventListener('pointerdown', e => { e.preventDefault(); begin(); });
   canvas.addEventListener('pointerdown', e => { e.preventDefault(); hop(); });
   window.addEventListener('resize', () => { if (started) size(); });
   return {
     conclude(success) {
       stopped = true;
-      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keypress', swallow, true);
+      window.removeEventListener('keyup', swallow, true);
       if (success && started && !failed) win();
     },
   };
@@ -442,6 +473,7 @@ function makeDraggable(panel, handle) {
     panel.style.left = `${e.clientX - dx}px`;
     panel.style.top = `${e.clientY - dy}px`;
     panel.style.right = 'auto';
+    panel.style.margin = '0';
   };
   const up = () => {
     dragging = false;
@@ -598,7 +630,7 @@ async function fill(body, data, bikeDays, { year, month0 }) {
     if (stopping) { try { game?.conclude(false); } catch { /* cosmetic */ } return finish(T('stopped', { tally: tally() })); }
     try {
       if (kind === 'remove') { await removeBikeLine(key); removed++; }
-      else { await createBikeExpense(key, data.kmPerRide); added++; }
+      else { await createBikeExpense(expenseGrid(), key, data.kmPerRide); added++; }
     } catch (err) {
       try { game?.conclude(false); } catch { /* cosmetic */ }
       return finish(T('stopped_at', { key, err: err?.message || err, tally: tally() }));

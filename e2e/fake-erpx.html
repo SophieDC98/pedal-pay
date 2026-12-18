@@ -6,6 +6,8 @@
   <button data-u4id="addExpenseLine" type="button">Kosten toevoegen</button>
   <button data-u4id="deleteExpenseLine" type="button">Kosten verwijderen</button>
   <button data-u4id="delete" type="button">Verwijderen</button>
+  <!-- The row editor's field: like ExtJS, ERPx puts the keyboard focus here when a line opens. -->
+  <input id="fake-editor" aria-label="Kostensoort">
   <script>
     // A minimal stand-in for the parts of ERPx (ExtJS) that the fill bookmark uses.
     const records = [{ data: { expenseDate: new Date(2026, 10, 3), expenseType: 'FIETSVG', quantity: 18, amountValue: 6.84 } }];
@@ -59,6 +61,10 @@
     const numberfield = { name: 'quantity', isVisible: () => open(), getValue: () => editing?.data.quantity, setValue(n) { editing.data.quantity = n; }, triggerBlur() {} };
     const purpose = { u4Id: 'travelPurpose', value: '', setValue(v) { this.value = v; } };
     window.Ext = { ComponentQuery: { query(sel) {
+      // A real ERPx has thousands of components, so every query costs time.
+      window.fake.queries++;
+      const until = performance.now() + window.fake.queryCost;
+      while (performance.now() < until) { /* busy, like walking the component tree */ }
       if (sel === 'grid' && window.fake.noGrid) return [];
       // An existing claim shows its summary table before the expense lines.
       if (sel === 'grid' && window.fake.existingClaim) return [overview, grid];
@@ -68,14 +74,14 @@
       const line = { data: {}, open: false };
       editing = line;
       grid.editingPlugin.editing = true;
-      setTimeout(() => { line.open = true; }, window.fake.delay);
+      setTimeout(() => { line.open = true; if (window.fake.focusEditor) document.getElementById('fake-editor').focus(); }, window.fake.delay);
     });
     document.querySelector('[data-u4id="deleteExpenseLine"]').addEventListener('click', () => {
       if (selected.length && !window.fake.noConfirm) confirming = true;
     });
     // Deletes the whole claim. The panel must never press it.
     document.querySelector('[data-u4id="delete"]').addEventListener('click', () => { records.length = 0; window.fake.claimDeleted = true; });
-    window.fake = { records, purpose, failOnDay: null, noGrid: false, noConfirm: false, claimDeleted: false, delay: 80, defaultsOnType: false, existingClaim: false };
+    window.fake = { records, purpose, failOnDay: null, noGrid: false, noConfirm: false, claimDeleted: false, delay: 80, defaultsOnType: false, existingClaim: false, queries: 0, queryCost: 0, focusEditor: false };
   </script>
 </body>
 </html>

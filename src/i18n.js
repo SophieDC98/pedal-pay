@@ -161,6 +161,7 @@ export const TEXT = {
     busted_joke: 'Joking! I hope you drive safer in person. ERPx is still adding your days.',
     won_title: 'Nice riding!',
     won_text: 'Your {month} days are in ERPx. Check and submit.',
+    play_hint: 'Press Space or tap here for a little game',
   },
 
   nl: {
@@ -294,6 +295,7 @@ export const TEXT = {
     busted_joke: 'Grapje! Hopelijk rij je in het echt veiliger. ERPx voegt je dagen nog altijd toe.',
     won_title: 'Mooi gereden!',
     won_text: 'Je dagen van {month} staan in ERPx. Kijk na en dien in.',
+    play_hint: 'Druk op spatie of tik hier voor een spelletje',
   },
 
   fr: {
@@ -427,6 +429,7 @@ export const TEXT = {
     busted_joke: 'Je plaisante ! J’espère que vous roulez plus prudemment en vrai. ERPx ajoute toujours vos jours.',
     won_title: 'Bien roulé !',
     won_text: 'Vos jours de {month} sont dans ERPx. Vérifiez et soumettez.',
+    play_hint: 'Appuyez sur Espace ou touchez ici pour un petit jeu',
   },
 
   de: {
@@ -560,5 +563,6 @@ export const TEXT = {
     busted_joke: 'Nur ein Scherz! Ich hoffe, Sie fahren in echt vorsichtiger. ERPx fügt Ihre Tage weiter hinzu.',
     won_title: 'Gut gefahren!',
     won_text: 'Ihre Tage im {month} sind in ERPx. Prüfen und einreichen.',
+    play_hint: 'Leertaste drücken oder hier tippen für ein kleines Spiel',
   },
 };
