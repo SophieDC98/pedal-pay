@@ -31,11 +31,14 @@ export function webglOk() {
   } catch { return false; }
 }
 
-const RED = 0xE00020, GREY = 0x7C7C7C, DGREY = 0x4A4A4A, WHITE = 0xF4F4F4, INK = 0x2A2A2A;
+const RED = 0xE00020, GREY = 0x7C7C7C, DGREY = 0x4A4A4A, INK = 0x2A2A2A;
 
 // Builds the scene once Three.js is loaded. Returns the handle the app keeps.
 function build(THREE, canvas, trees) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Trunks and grass stay visible on VIVES black in dark mode.
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const TRUNK = dark ? 0x9A9A9A : DGREY, BLADE = dark ? 0xB0B0B0 : INK;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -53,14 +56,16 @@ function build(THREE, canvas, trees) {
   Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 });
   scene.add(key);
 
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: WHITE, roughness: 1 }));
+  // The ground only catches the trees' shadows and is transparent otherwise,
+  // so the forest sits on the page's own background, light or dark.
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.ShadowMaterial({ opacity: 0.18 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
 
   const mat = c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.95, metalness: 0 });
   const mesh = (geo, c) => { const m = new THREE.Mesh(geo, mat(c)); m.castShadow = true; m.receiveShadow = true; return m; };
-  const trunk = (h, rt = 0.14, rb = 0.18) => { const m = mesh(new THREE.CylinderGeometry(rt, rb, h, 6), DGREY); m.position.y = h / 2; return m; };
+  const trunk = (h, rt = 0.14, rb = 0.18) => { const m = mesh(new THREE.CylinderGeometry(rt, rb, h, 6), TRUNK); m.position.y = h / 2; return m; };
   const lobe = (r, y, c = RED) => { const m = mesh(new THREE.IcosahedronGeometry(r, 1), c); m.position.y = y; m.rotation.y = Math.random() * 3; return m; };
 
   function leafy() { const g = new THREE.Group(); g.add(trunk(1.3));
@@ -76,9 +81,9 @@ function build(THREE, canvas, trees) {
   function pebbles() { const g = new THREE.Group();
     [[0, 0.1, 0, 0.17], [0.24, 0.07, 0.05, 0.12], [-0.2, 0.06, -0.06, 0.1]].forEach(([x, y, z, r]) => { const m = mesh(new THREE.IcosahedronGeometry(r, 0), GREY); m.position.set(x, y, z); m.scale.y = 0.65; m.rotation.set(Math.random(), Math.random(), Math.random()); g.add(m); }); return g; }
   function grass() { const g = new THREE.Group();
-    for (let i = 0; i < 7; i++) { const bl = mesh(new THREE.ConeGeometry(0.03, 0.3 + Math.random() * 0.12, 4), INK); bl.position.set((Math.random() - 0.5) * 0.34, 0.17, (Math.random() - 0.5) * 0.34); bl.rotation.z = (Math.random() - 0.5) * 0.5; g.add(bl); } return g; }
+    for (let i = 0; i < 7; i++) { const bl = mesh(new THREE.ConeGeometry(0.03, 0.3 + Math.random() * 0.12, 4), BLADE); bl.position.set((Math.random() - 0.5) * 0.34, 0.17, (Math.random() - 0.5) * 0.34); bl.rotation.z = (Math.random() - 0.5) * 0.5; g.add(bl); } return g; }
   function flowers() { const g = new THREE.Group();
-    [[-0.12, 0], [0.1, 0.08], [0.02, -0.12]].forEach(([x, z]) => { const st = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.34, 4), DGREY); st.position.set(x, 0.17, z); g.add(st); const bl = mesh(new THREE.IcosahedronGeometry(0.075, 0), RED); bl.position.set(x, 0.36, z); g.add(bl); }); return g; }
+    [[-0.12, 0], [0.1, 0.08], [0.02, -0.12]].forEach(([x, z]) => { const st = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.34, 4), TRUNK); st.position.set(x, 0.17, z); g.add(st); const bl = mesh(new THREE.IcosahedronGeometry(0.075, 0), RED); bl.position.set(x, 0.36, z); g.add(bl); }); return g; }
 
   const forest = new THREE.Group();
   scene.add(forest);

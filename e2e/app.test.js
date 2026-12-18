@@ -513,3 +513,50 @@ test('the month buttons are easy to find and name the month they go to', async (
   assert.match(await page.textContent('#month-next'), /Jan/);
   await context.close();
 });
+
+test('the 3D forest has no white ground: in dark mode the background shows through', async () => {
+  const answers = {};
+  for (let d = 1; d <= 28; d++) answers[`2026-10-${String(d).padStart(2, '0')}`] = true;
+  const context = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'dark', viewport: { width: 420, height: 900 } });
+  await context.addInitScript(s => {
+    localStorage.setItem('pedal-pay-today', '2026-11-17');
+    localStorage.setItem('pedal-pay-now', '08:00');
+    localStorage.setItem('pedal-pay', s);
+  }, setUpState(answers));
+  const page = await context.newPage();
+  await page.goto(base);
+  await visible(page, '#main');
+  await page.click('#scope-year');
+  const canvas = page.locator('#year-chart canvas.forest3d');
+  if (!(await canvas.isVisible().catch(() => false))) {
+    // No WebGL in this browser: the flat forest has no background of its own.
+    await context.close();
+    return;
+  }
+  await page.waitForTimeout(2500); // the trees pop in
+  const box = await canvas.boundingBox();
+  // Sample just inside the bottom corners, where the old white ground disc showed.
+  for (const [x, y] of [[box.x + 6, box.y + box.height - 6], [box.x + box.width - 6, box.y + box.height - 6]]) {
+    const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+    const { data } = await decodePixel(png);
+    assert.ok(data[0] < 90 && data[1] < 90 && data[2] < 90, `pixel at ${Math.round(x)},${Math.round(y)} is rgb(${data[0]},${data[1]},${data[2]})`);
+  }
+  await context.close();
+});
+
+// Reads the colour of a 1×1 PNG screenshot through a canvas in the page.
+async function decodePixel(png) {
+  const p = await browser.newPage();
+  const data = await p.evaluate(async b64 => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return [...g.getImageData(0, 0, 1, 1).data];
+  }, png.toString('base64'));
+  await p.close();
+  return { data };
+}
