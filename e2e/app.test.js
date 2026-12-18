@@ -480,3 +480,36 @@ test('Settings shows the official VIVES logo', async () => {
   assert.equal(await page.getAttribute('#vives-logo', 'alt'), 'Hogeschool VIVES');
   await context.close();
 });
+
+test('km per ride says it is there and back, in setup and in Settings', async () => {
+  const { page, context } = await openApp('2026-11-17');
+  await visible(page, '#setup');
+  assert.match(await page.textContent('label[for="setup-km"]'), /there and back/i);
+  assert.match(await page.textContent('#setup'), /home to work and back/i);
+  await page.fill('#setup-km', '18');
+  await page.click('#setup-save');
+  // It is a workday morning, so the morning question comes first.
+  await visible(page, '#prompt');
+  await page.click('#prompt-yes');
+  await page.waitForSelector('#prompt', { state: 'hidden', timeout: 5000 });
+  await page.click('#open-settings');
+  assert.match(await page.textContent('label[for="settings-km"]'), /there and back/i);
+  await context.close();
+});
+
+test('the month buttons are easy to find and name the month they go to', async () => {
+  const { page, context } = await openApp('2026-11-17', { 'pedal-pay': setUpState({ '2026-11-17': true }) });
+  await visible(page, '#main');
+  assert.match(await page.textContent('#month-prev'), /Oct/);
+  assert.match(await page.textContent('#month-next'), /Dec/);
+  assert.equal(await page.getAttribute('#month-prev', 'aria-label'), 'Previous month: October 2026');
+  for (const id of ['#month-prev', '#month-next']) {
+    const box = await page.locator(id).boundingBox();
+    assert.ok(box.height >= 40 && box.width >= 56, `${id} is ${box.width}×${box.height}`);
+  }
+  await page.click('#month-next');
+  assert.equal(await page.textContent('#month-label'), 'December 2026');
+  assert.match(await page.textContent('#month-prev'), /Nov/);
+  assert.match(await page.textContent('#month-next'), /Jan/);
+  await context.close();
+});

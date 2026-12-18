@@ -17,6 +17,7 @@ function on(id, type, fn) {
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 const views = ['setup', 'main', 'settings'];
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+const monthShort = new Intl.DateTimeFormat('en-GB', { month: 'short' });
 const monthOnly = new Intl.DateTimeFormat('en-GB', { month: 'long' });
 const MONTH_LETTERS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const SMILE = '<svg width="22" height="11" viewBox="0 0 22 11" aria-hidden="true"><path d="M2 0a9 9 0 0 0 18 0" fill="none" stroke="#E00020" stroke-width="4"/></svg>';
@@ -153,6 +154,13 @@ function renderMain() {
   $('stat-streak').hidden = n === 0 || scope !== 'month';
 
   $('month-label').textContent = monthName.format(new Date(shown.year, shown.month0, 1));
+  // The month buttons name the month they go to, e.g. "‹ Oct" and "Dec ›".
+  const prev = new Date(shown.year, shown.month0 - 1, 1);
+  const next = new Date(shown.year, shown.month0 + 1, 1);
+  $('month-prev').textContent = `‹ ${monthShort.format(prev)}`;
+  $('month-next').textContent = `${monthShort.format(next)} ›`;
+  $('month-prev').setAttribute('aria-label', `Previous month: ${monthName.format(prev)}`);
+  $('month-next').setAttribute('aria-label', `Next month: ${monthName.format(next)}`);
   renderCalendar(todayKey);
 }
 

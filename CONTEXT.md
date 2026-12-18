@@ -27,7 +27,8 @@ the user marks it.
 _Avoid_: skipped day
 
 **Km per ride**:
-The distance claimed for one ride, the same every day for one user.
+The distance claimed for one ride: home to work and back, so both ways
+together. The same every day for one user.
 _Avoid_: distance, kilometres
 
 **Rate per km**:

@@ -25,10 +25,11 @@
 
     <section id="setup" class="view" hidden>
       <h1>Welcome<i>.</i></h1>
-      <p class="hint">How far is one ride to work? You can change it later in Settings.</p>
+      <p class="hint">How far do you bike on a workday, from home to work and back? You can change it later in Settings.</p>
       <form id="setup-form" novalidate>
-        <label for="setup-km">Km per ride</label>
-        <input id="setup-km" inputmode="decimal" autocomplete="off" placeholder="18">
+        <label for="setup-km">Km per ride, there and back</label>
+        <input id="setup-km" inputmode="decimal" autocomplete="off" placeholder="18" aria-describedby="setup-km-hint">
+        <p class="hint" id="setup-km-hint">Home to work and back, for example 2 × 9 km = 18.</p>
         <p class="field-error" id="setup-km-error" hidden></p>
         <button id="setup-save" class="btn" type="submit">Start</button>
       </form>
@@ -47,9 +48,9 @@
 
       <div id="month-view">
       <div class="month-nav">
-        <button id="month-prev" class="arrow" type="button" aria-label="Previous month">‹</button>
+        <button id="month-prev" class="monthbtn" type="button" aria-label="Previous month">‹</button>
         <h2 id="month-label"></h2>
-        <button id="month-next" class="arrow" type="button" aria-label="Next month">›</button>
+        <button id="month-next" class="monthbtn" type="button" aria-label="Next month">›</button>
       </div>
       <div id="calendar" class="calendar"></div>
       <p class="legend" aria-hidden="true">
@@ -68,8 +69,9 @@
       </div>
       <p class="hint">Changes are saved as you type.</p>
       <form id="settings-form" novalidate>
-        <label for="settings-km">Km per ride</label>
-        <input id="settings-km" inputmode="decimal" autocomplete="off">
+        <label for="settings-km">Km per ride, there and back</label>
+        <input id="settings-km" inputmode="decimal" autocomplete="off" aria-describedby="settings-km-hint">
+        <p class="hint" id="settings-km-hint">Home to work and back, for example 2 × 9 km = 18.</p>
         <p class="field-error" id="settings-km-error" hidden></p>
         <label for="settings-rate">Rate per km (€)</label>
         <input id="settings-rate" readonly aria-describedby="settings-rate-hint">
