@@ -1,8 +1,9 @@
 // The optional low-poly 3D forest for the year overview (see docs/adr/look.md).
-// It is a progressive enhancement over the flat SVG forest: the app only mounts
-// it when WebGL is available and the browser is not asking for reduced motion,
-// and falls back to the SVG otherwise. Three.js is loaded lazily the first time
-// this runs, so startup and the month view never pay for it.
+// It is a progressive enhancement over the flat SVG forest: the app mounts it
+// when WebGL is available and falls back to the SVG otherwise. The trees pop up
+// one by one when the year view opens; under reduced motion they appear without
+// the pop-in and nothing moves. Three.js is loaded lazily the first time this
+// runs, so startup and the month view never pay for it.
 //
 // mount(canvas, { trees }) builds the scene and returns { update, destroy }.
 
@@ -40,9 +41,9 @@ function build(THREE, canvas, trees) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, 2, 0.1, 100);
-  camera.position.set(0, 5.2, 13.5);
-  camera.lookAt(0, 1.1, 0);
+  const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 100);
+  camera.position.set(0, 4.8, 11);
+  camera.lookAt(0, 0.9, 0);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcfcf, 0.75));
   const key = new THREE.DirectionalLight(0xffffff, 0.95);
@@ -83,31 +84,23 @@ function build(THREE, canvas, trees) {
   scene.add(forest);
   const place = (obj, x, z) => { obj.position.x = x; obj.position.z = z; forest.add(obj); return obj; };
 
-  // One tree per tree in the caption (up to a cap), on a fixed, seeded layout
-  // whose any prefix spreads evenly across the width (golden-ratio x).
+  // One tree per tree in the caption (up to a cap), spread wide on a seeded
+  // layout whose any prefix spreads evenly across the width (golden-ratio x).
   const TYPES = [leafy, conifer, roundtop];
   let seed = 12;
   const frng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const MAX_TREES = 26;
   const SPOTS = Array.from({ length: MAX_TREES }, (_, i) => ({
-    x: -5.2 + ((i * 0.61803398875) % 1) * 10.4, z: -1 + frng() * 2.8, make: TYPES[Math.floor(frng() * 3)], s: 0.5 + frng() * 0.22,
+    x: -6.6 + ((i * 0.61803398875) % 1) * 13.2, z: -1.3 + frng() * 3.6, make: TYPES[Math.floor(frng() * 3)], s: 0.48 + frng() * 0.2,
   }));
-  const treeNodes = [];
-  function setTrees(n) {
-    const want = Math.max(1, Math.min(MAX_TREES, Math.round(n)));
-    while (treeNodes.length < want) { const sp = SPOTS[treeNodes.length]; const node = sp.make(); node.scale.setScalar(sp.s); treeNodes.push(place(node, sp.x, sp.z)); }
-    while (treeNodes.length > want) forest.remove(treeNodes.pop());
-  }
-  setTrees(trees);
 
-  // Decor is ambient (does not scale): boulders, bushes, pebbles, grass, flowers.
-  place(boulder(0.6), -0.4, 2.2); place(boulder(0.42), 3.2, 2.1);
-  place(bush(), -3.8, 2.3); place(bush(), 4.2, 1.9);
-  place(pebbles(), -1.9, 2.7); place(pebbles(), 2.1, 2.6);
-  place(grass(), -3.1, 2.9); place(grass(), 0.9, 3.0); place(grass(), 4.6, 2.4);
-  place(flowers(), 1.7, 2.8);
+  // Decor is ambient, at full size: boulders, bushes, pebbles, grass, flowers.
+  place(boulder(0.6), -0.6, 2.8); place(boulder(0.42), 4.2, 2.5);
+  place(bush(), -5.0, 2.7); place(bush(), 5.4, 2.1);
+  place(pebbles(), -2.6, 3.2); place(pebbles(), 2.9, 3.1);
+  place(grass(), -4.1, 3.4); place(grass(), 1.2, 3.5); place(grass(), 5.9, 2.8);
+  place(flowers(), 2.3, 3.3);
 
-  let raf = 0, t = 0, running = true;
   function size() {
     const w = canvas.clientWidth || 320, h = canvas.clientHeight || 150;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -115,21 +108,47 @@ function build(THREE, canvas, trees) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
-  function frame() {
-    if (!running) return;
-    if (!reduce) { t += 0.0035; forest.rotation.y = Math.sin(t) * 0.3; }
-    renderer.render(scene, camera);
-    raf = reduce ? 0 : requestAnimationFrame(frame);
-  }
-  const onResize = () => { size(); if (reduce) renderer.render(scene, camera); };
-  window.addEventListener('resize', onResize);
   size();
-  if (reduce) renderer.render(scene, camera); else frame();
+
+  // Trees pop up one by one when the forest is mounted; it never spins.
+  let raf = 0;
+  const anims = [];
+  const ease = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * (p - 1) ** 3 + c1 * (p - 1) ** 2; };
+  function tick(now) {
+    raf = 0;
+    let active = false;
+    for (const a of anims) {
+      const p = (now - a.start) / 420;
+      a.node.scale.setScalar(p <= 0 ? 0.0001 : p >= 1 ? a.target : a.target * ease(p));
+      if (p < 1) active = true;
+    }
+    renderer.render(scene, camera);
+    if (active) raf = requestAnimationFrame(tick);
+  }
+  const runLoop = () => { if (!raf) raf = requestAnimationFrame(tick); };
+
+  const treeNodes = [];
+  function setTrees(n) {
+    const want = Math.max(1, Math.min(MAX_TREES, Math.round(n)));
+    let order = 0;
+    while (treeNodes.length < want) {
+      const sp = SPOTS[treeNodes.length];
+      const node = place(sp.make(), sp.x, sp.z);
+      if (reduce) node.scale.setScalar(sp.s);
+      else { node.scale.setScalar(0.0001); anims.push({ node, target: sp.s, start: performance.now() + 120 + order * 90 }); }
+      treeNodes.push(node); order++;
+    }
+    while (treeNodes.length > want) forest.remove(treeNodes.pop());
+    if (reduce) renderer.render(scene, camera); else runLoop();
+  }
+  setTrees(trees);
+
+  const onResize = () => { size(); renderer.render(scene, camera); };
+  window.addEventListener('resize', onResize);
 
   return {
-    update(n) { setTrees(n); if (reduce) renderer.render(scene, camera); },
+    update(n) { setTrees(n); },
     destroy() {
-      running = false;
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       scene.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
