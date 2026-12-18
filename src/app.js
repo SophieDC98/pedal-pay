@@ -157,8 +157,8 @@ function renderMain() {
   // The month buttons name the month they go to, e.g. "‹ Oct" and "Dec ›".
   const prev = new Date(shown.year, shown.month0 - 1, 1);
   const next = new Date(shown.year, shown.month0 + 1, 1);
-  $('month-prev').textContent = `‹ ${monthShort.format(prev)}`;
-  $('month-next').textContent = `${monthShort.format(next)} ›`;
+  $('month-prev').innerHTML = `<span class="chev" aria-hidden="true">‹</span> ${monthShort.format(prev)}`;
+  $('month-next').innerHTML = `${monthShort.format(next)} <span class="chev" aria-hidden="true">›</span>`;
   $('month-prev').setAttribute('aria-label', `Previous month: ${monthName.format(prev)}`);
   $('month-next').setAttribute('aria-label', `Next month: ${monthName.format(next)}`);
   renderCalendar(todayKey);

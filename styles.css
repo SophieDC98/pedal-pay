@@ -195,19 +195,23 @@ form > .btn { margin-top: 18px; align-self: flex-start; }
 
 /* ---------- the calendar ---------- */
 .month-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-/* Month buttons: square, bordered and named, so they are easy to find. */
+/* Month buttons: named and bold with a red arrow, so they are easy to find
+   without a box; the click area stays 40 px high. */
 .monthbtn {
-  min-width: 64px;
+  min-width: 56px;
   min-height: 40px;
-  padding: 6px 10px;
-  border: 2px solid currentColor;
-  border-radius: 0;
+  padding: 6px 4px;
+  border: 0;
   background: none;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
 }
-.monthbtn:hover { background: var(--ink); color: var(--bg); }
+.monthbtn .chev { color: var(--red); font-size: 22px; line-height: 1; vertical-align: -1px; }
+.monthbtn:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-color-scheme: dark) {
+  .monthbtn .chev { color: var(--white); }
+}
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 36px)); justify-content: space-between; row-gap: 5px; }
 .calendar .weekday { font-family: var(--cond); font-size: 14px; text-align: center; color: var(--muted); }
 .calendar .day {
