@@ -42,7 +42,7 @@ function build(THREE, canvas, trees) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(36, 2, 0.1, 100);
-  camera.position.set(0, 4.8, 11);
+  camera.position.set(0, 4.9, 12.2);
   camera.lookAt(0, 0.9, 0);
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcfcf, 0.75));
@@ -91,15 +91,15 @@ function build(THREE, canvas, trees) {
   const frng = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const MAX_TREES = 26;
   const SPOTS = Array.from({ length: MAX_TREES }, (_, i) => ({
-    x: -6.6 + ((i * 0.61803398875) % 1) * 13.2, z: -1.3 + frng() * 3.6, make: TYPES[Math.floor(frng() * 3)], s: 0.48 + frng() * 0.2,
+    x: -5.4 + ((i * 0.61803398875) % 1) * 10.8, z: -1.3 + frng() * 2.8, make: TYPES[Math.floor(frng() * 3)], s: 0.48 + frng() * 0.2,
   }));
 
   // Decor is ambient, at full size: boulders, bushes, pebbles, grass, flowers.
-  place(boulder(0.6), -0.6, 2.8); place(boulder(0.42), 4.2, 2.5);
-  place(bush(), -5.0, 2.7); place(bush(), 5.4, 2.1);
-  place(pebbles(), -2.6, 3.2); place(pebbles(), 2.9, 3.1);
-  place(grass(), -4.1, 3.4); place(grass(), 1.2, 3.5); place(grass(), 5.9, 2.8);
-  place(flowers(), 2.3, 3.3);
+  place(boulder(0.6), -0.6, 2.7); place(boulder(0.42), 4.0, 2.4);
+  place(bush(), -4.7, 2.6); place(bush(), 4.9, 2.0);
+  place(pebbles(), -2.5, 3.1); place(pebbles(), 2.8, 3.0);
+  place(grass(), -4.0, 3.3); place(grass(), 1.1, 3.4); place(grass(), 4.8, 2.7);
+  place(flowers(), 2.2, 3.2);
 
   function size() {
     const w = canvas.clientWidth || 320, h = canvas.clientHeight || 150;
