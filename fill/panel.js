@@ -1,12 +1,16 @@
-// The fill bookmark. Runs inside ERPx, bundled with src/dates.js and
-// src/fill-logic.js; PEDAL_PAY_URL is set by the bookmark. It makes one month
+// The fill bookmark. Runs inside ERPx, bundled with src/dates.js,
+// src/fill-logic.js and src/i18n.js; PEDAL_PAY_URL is set by the bookmark. It makes one month
 // in ERPx match the app and shows its progress in a small popup.
 // The ERPx automation is the colleague's script, reused with their consent.
 
 const PANEL_ID = 'pedal-pay-panel';
 const STYLE_ID = 'pedal-pay-style';
-const MONTH_NAME = new Intl.DateTimeFormat('en-GB', { month: 'long' });
-const MONTH_YEAR = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
+// The popup speaks the app's language, which the small window sends along with
+// the rides; until then it follows Edge's.
+let LANG = pickLanguage(null, navigator.languages);
+const T = (key, values) => tr(LANG, key, values);
+const monthNameOf = date => new Intl.DateTimeFormat(LOCALES[LANG], { month: 'long' }).format(date);
+const monthYearOf = date => new Intl.DateTimeFormat(LOCALES[LANG], { month: 'long', year: 'numeric' }).format(date);
 
 // A plain outline bike riding to the right; it takes the text colour.
 const RIDER = '<svg viewBox="8 18 50 34" width="38" height="26" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'
@@ -210,6 +214,7 @@ function requestRides() {
     function onMessage(e) {
       if (e.origin !== appOrigin || (win && e.source !== win)) return;
       const data = e.data || {};
+      if (LANGUAGES[data.lang]) LANG = data.lang;
       if (data.type === 'pedal-pay-ready') {
         // Along with the request goes the rate per km ERPx pays, so the app's
         // amounts match; the app keeps it only for an allowed site.
@@ -240,10 +245,10 @@ function requestRides() {
 }
 
 const WHY_NOT = {
-  'refused': 'You chose not to share your Pedal Pay rides with this site. To fill ERPx, click the bookmark again and choose Allow.',
-  'not-set-up': "Pedal Pay isn't set up in this browser yet. Open Pedal Pay, enter your km per ride, then click the bookmark again.",
-  'outdated': 'This bookmark is out of date. Open Pedal Pay, go to Settings and drag the fill bookmark to your favourites bar again.',
-  'no-answer': "Pedal Pay's small window could not open or did not answer. Allow pop-ups for this site, then click the bookmark again.",
+  'refused': 'why_refused',
+  'not-set-up': 'why_not_set_up',
+  'outdated': 'why_outdated',
+  'no-answer': 'why_no_answer',
 };
 
 /////////////////////////////////////////////////////////////
@@ -362,12 +367,11 @@ function attachGame({ road, totalDays, getDone, monthName }) {
     failed = true; obstacles = []; y = 0; vy = 0; onGround = true; buzz();
     const m = message();
     if (m) { m.className = 'pp-message pp-gag';
-      m.innerHTML = 'Busted! Sending your browser history to your manager for review… Get back to work!'
-        + '<small>Joking! I hope you drive safer in person. ERPx is still adding your days.</small>'; }
+      m.replaceChildren(T('busted'), el('small', {}, T('busted_joke'))); }
   }
   function win() {
     const m = message();
-    if (m) { m.className = 'pp-message pp-won'; m.innerHTML = `<b>Nice riding!</b> Your ${monthName} days are in ERPx. Check and submit.`; }
+    if (m) { m.className = 'pp-message pp-won'; m.replaceChildren(el('b', {}, T('won_title')), ` ${T('won_text', { month: monthName })}`); }
     bell();
     for (let i = 0; i < 90; i++) confetti.push({ x: W/2, y: H/2, vx:(Math.random()-.5)*320, vy:(Math.random()-.9)*340,
       c:[RED, INK, '#FFC400', '#FFF'][i%4], a:Math.random()*6, s:4+Math.random()*4 });
@@ -469,11 +473,11 @@ function openPanel() {
   const bar = el('div', { class: 'pp-bar' });
   const name = el('span', {}, 'Pedal Pay');
   name.append(el('i', {}, '.'));
-  const close = el('button', { class: 'pp-x', type: 'button', 'aria-label': 'Close' }, '✕');
+  const close = el('button', { class: 'pp-x', type: 'button', 'aria-label': T('close') }, '✕');
   close.addEventListener('click', closePanel);
   bar.append(name, close);
   const body = el('div', { class: 'pp-body' });
-  body.append(el('p', { class: 'pp-message', id: 'pedal-pay-message', role: 'status' }, 'Getting your rides from Pedal Pay…'));
+  body.append(el('p', { class: 'pp-message', id: 'pedal-pay-message', role: 'status' }, T('p_getting')));
   panel.append(bar, body);
   document.body.append(panel);
   makeDraggable(panel, bar);
@@ -484,32 +488,31 @@ function say(body, text) {
   body.replaceChildren(el('p', { class: 'pp-message', id: 'pedal-pay-message', role: 'status' }, text));
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const kmText = n => (Math.round(n * 100) / 100).toLocaleString('nl-BE');
 const monthKey = c => `${c.year}-${String(c.month0 + 1).padStart(2, '0')}`;
 
 // First: which month? Up to three months with rides, the suggested one picked.
 function run(body, data) {
-  if (data.refused) return say(body, WHY_NOT[data.refused]);
-  if (!data.kmPerRide) return say(body, 'Set your km per ride in Pedal Pay first, then click the bookmark again.');
+  if (data.refused) return say(body, T(WHY_NOT[data.refused]));
+  if (!data.kmPerRide) return say(body, T('set_km_first'));
   let bikeDays;
   try {
     bikeDays = ERPx.existingDates();
   } catch {
-    return say(body, 'Open your expense claim in ERPx first, then click the bookmark again.');
+    return say(body, T('open_claim_first'));
   }
   const todayKey = window.__pedalPayToday || data.today || toKey(new Date());
   const choices = monthChoices(data.rides, todayKey);
-  if (!choices.length) return say(body, 'No rides in Pedal Pay yet. Mark the days you biked in the app first.');
+  if (!choices.length) return say(body, T('no_rides_yet'));
 
   let picked = choices.findIndex(c => c.picked);
-  body.replaceChildren(el('p', { class: 'pp-message', id: 'pedal-pay-message' }, 'Which month do you want to add?'));
+  body.replaceChildren(el('p', { class: 'pp-message', id: 'pedal-pay-message' }, T('which_month')));
   const group = el('div', { role: 'radiogroup', 'aria-labelledby': 'pedal-pay-message' });
   const go = el('button', { class: 'pp-go', id: 'pedal-pay-go', type: 'button' });
   const options = choices.map((c, i) => {
     const opt = el('button', { class: 'pp-opt', type: 'button', role: 'radio', 'data-month': monthKey(c) });
-    opt.append(el('span', { class: 'pp-radio' }), el('b', {}, MONTH_YEAR.format(new Date(c.year, c.month0, 1))), document.createTextNode(' '),
-      el('small', {}, `${plural(c.rides, 'ride')} · ${kmText(c.rides * data.kmPerRide)} km`));
+    opt.append(el('span', { class: 'pp-radio' }), el('b', {}, monthYearOf(new Date(c.year, c.month0, 1))), document.createTextNode(' '),
+      el('small', {}, `${T('rides', { n: c.rides })} · ${kmText(c.rides * data.kmPerRide)} km`));
     opt.addEventListener('click', () => { picked = i; mark(); });
     opt.addEventListener('keydown', e => {
       const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -526,44 +529,45 @@ function run(body, data) {
       o.setAttribute('aria-checked', String(i === picked));
       o.tabIndex = i === picked ? 0 : -1;
     });
-    go.textContent = `Add ${MONTH_NAME.format(new Date(choices[picked].year, choices[picked].month0, 1))} to ERPx`;
+    go.textContent = T('add_month', { month: monthNameOf(new Date(choices[picked].year, choices[picked].month0, 1)) });
   }
   group.append(...options);
   mark();
   go.addEventListener('click', () => fill(body, data, bikeDays, choices[picked]));
-  body.append(group, go, el('p', { class: 'pp-fine' }, "ERPx is made to match the app for that month: missing rides are added, bike lines that aren't rides are removed."));
+  body.append(group, go, el('p', { class: 'pp-fine' }, T('fine_print')));
   go.focus();
 }
 
 // Then: make ERPx match the app for that month, a bike riding to the smile.
 async function fill(body, data, bikeDays, { year, month0 }) {
-  const monthName = MONTH_NAME.format(new Date(year, month0, 1));
+  const monthName = monthNameOf(new Date(year, month0, 1));
   const plan = planMonth(data.rides, bikeDays, year, month0);
   const total = plan.add.length + plan.remove.length;
   if (total === 0) {
-    say(body, `${monthName} is already up to date in ERPx.`);
-    body.append(el('p', { class: 'pp-status', id: 'pedal-pay-status' }, `${monthName} is already up to date in ERPx.`));
+    const upToDate = T('up_to_date', { month: monthName });
+    say(body, upToDate.charAt(0).toUpperCase() + upToDate.slice(1));
+    body.append(el('p', { class: 'pp-status', id: 'pedal-pay-status' }, upToDate.charAt(0).toUpperCase() + upToDate.slice(1)));
     setTimeout(closePanel, 4000);
     return;
   }
 
   const parts = [];
-  if (plan.add.length) parts.push(`Adding ${plural(plan.add.length, 'day')} of ${monthName} to ERPx`);
-  if (plan.remove.length) parts.push(plan.add.length ? `removing ${plan.remove.length}` : `Removing ${plural(plan.remove.length, 'day')} of ${monthName} from ERPx`);
+  if (plan.add.length) parts.push(T('adding', { n: plan.add.length, month: monthName }));
+  if (plan.remove.length) parts.push(plan.add.length ? T('also_removing', { n: plan.remove.length }) : T('removing', { n: plan.remove.length, month: monthName }));
   say(body, parts.join(' · '));
-  const road = el('div', { class: 'pp-road', id: 'pedal-pay-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': '0', 'aria-label': 'Progress' });
+  const road = el('div', { class: 'pp-road', id: 'pedal-pay-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': '0', 'aria-label': T('progress') });
   const fillBar = el('div', { class: 'pp-fill' });
   const bike = el('div', { class: 'pp-bike', 'aria-hidden': 'true' });
   bike.innerHTML = RIDER;
-  road.append(el('div', { class: 'pp-line' }), fillBar, el('div', { class: 'pp-finish', title: 'Finish' }), bike);
+  road.append(el('div', { class: 'pp-line' }), fillBar, el('div', { class: 'pp-finish', title: T('finish') }), bike);
   const totalKm = plan.add.length * data.kmPerRide;
   const row = el('div', { class: 'pp-row' });
   const count = el('b', {}, '0');
   const counts = el('span', { id: 'pedal-pay-count' });
-  const kmLine = el('span', { id: 'pedal-pay-km' }, `0 of ${kmText(totalKm)} km`);
-  counts.append(count, document.createTextNode(` of ${plural(total, 'day')}`));
+  const kmLine = el('span', { id: 'pedal-pay-km' }, T('km_of', { done: 0, total: kmText(totalKm) }));
+  counts.append(count, document.createTextNode(T('of_days', { n: total })));
   if (plan.add.length) counts.append(document.createTextNode(' · '), kmLine);
-  const stop = el('button', { class: 'pp-stop', id: 'pedal-pay-stop', type: 'button' }, 'Stop');
+  const stop = el('button', { class: 'pp-stop', id: 'pedal-pay-stop', type: 'button' }, T('stop'));
   row.append(counts, stop);
   const status = el('p', { class: 'pp-status', id: 'pedal-pay-status', role: 'status' });
   body.append(road, row, status);
@@ -572,7 +576,7 @@ async function fill(body, data, bikeDays, { year, month0 }) {
   try { game = attachGame({ road, totalDays: total, getDone: () => done, monthName }); } catch { game = null; }
 
   let stopping = false;
-  stop.addEventListener('click', () => { stopping = true; stop.disabled = true; stop.textContent = 'Stopping…'; });
+  stop.addEventListener('click', () => { stopping = true; stop.disabled = true; stop.textContent = T('stopping'); });
   let done = 0;
   let added = 0;
   let removed = 0;
@@ -583,25 +587,26 @@ async function fill(body, data, bikeDays, { year, month0 }) {
     bike.style.left = `calc((100% - 22px) * ${share})`;
     road.setAttribute('aria-valuenow', String(done));
     count.textContent = String(done);
-    kmLine.textContent = `${kmText(added * data.kmPerRide)} of ${kmText(totalKm)} km`;
+    kmLine.textContent = T('km_of', { done: kmText(added * data.kmPerRide), total: kmText(totalKm) });
   };
-  const tally = () => [added ? `${added} added` : '', removed ? `${removed} removed` : ''].filter(Boolean).join(', ') || 'nothing changed';
+  const tally = () => [added ? T('added', { n: added }) : '', removed ? T('removed', { n: removed }) : ''].filter(Boolean).join(', ') || T('nothing_changed');
   const finish = text => { stop.remove(); status.textContent = text; };
 
   try { ERPx.setTravelPurpose(travelPurpose(year, month0)); } catch { /* optional field */ }
   const work = [...plan.remove.map(key => ['remove', key]), ...plan.add.map(key => ['add', key])];
   for (const [kind, key] of work) {
-    if (stopping) { try { game?.conclude(false); } catch { /* cosmetic */ } return finish(`Stopped: ${tally()}. Click the bookmark again to do the rest.`); }
+    if (stopping) { try { game?.conclude(false); } catch { /* cosmetic */ } return finish(T('stopped', { tally: tally() })); }
     try {
       if (kind === 'remove') { await removeBikeLine(key); removed++; }
       else { await createBikeExpense(key, data.kmPerRide); added++; }
     } catch (err) {
       try { game?.conclude(false); } catch { /* cosmetic */ }
-      return finish(`Stopped at ${key}: ${err?.message || err}. ${tally()}. Check the claim, then click the bookmark again.`);
+      return finish(T('stopped_at', { key, err: err?.message || err, tally: tally() }));
     }
     step();
   }
-  finish(`${tally()[0].toUpperCase()}${tally().slice(1)}. Check and submit the claim in ERPx.`);
+  const told = tally();
+  finish(T('done', { tally: told.charAt(0).toUpperCase() + told.slice(1) }));
   try { game?.conclude(true); } catch { /* cosmetic */ }
   setTimeout(closePanel, 5000);
 }
@@ -619,7 +624,7 @@ if (document.getElementById(PANEL_ID)) {
 } else {
   const body = openPanel();
   if (!looksLikeERPx()) {
-    say(body, 'This bookmark only works on your ERPx expense page. Open ERPx, open your expense claim, then click the bookmark there.');
+    say(body, T('wrong_page'));
   } else {
     requestRides().then(data => {
       if (document.getElementById(PANEL_ID)) run(body, data);

@@ -66,6 +66,10 @@ popup explains what to do and changes nothing.
   changes nothing.
 - After an update, an old fill bookmark says it is out of date: drag it again
   from Settings and delete the old one.
+- Pedal Pay speaks Dutch, English, French and German. It follows Edge's
+  language until you pick one under Settings → **Language**; the fill
+  bookmark's popup in ERPx uses the same language. Amounts stay in the Belgian
+  format (€71,28), and the travel purpose it puts in ERPx stays Dutch.
 - Change your km per ride or reminder time under Settings. Changes are saved
   as you type; close Settings with Close. Settings also shows your rate per km,
   greyed out: the fill bookmark reads it from ERPx, so you cannot change it.

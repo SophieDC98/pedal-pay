@@ -31,8 +31,8 @@ after(async () => {
   server?.kill();
 });
 
-async function openApp(today, storage = {}) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+async function openApp(today, storage = {}, options = {}) {
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'en-GB', ...options });
   await context.addInitScript(([t, s]) => {
     if (!sessionStorage.getItem('seeded')) {
       sessionStorage.setItem('seeded', '1');
@@ -511,5 +511,118 @@ test('the month buttons are easy to find and name the month they go to', async (
   assert.equal(await page.textContent('#month-label'), 'December 2026');
   assert.match(await page.textContent('#month-prev'), /Nov/);
   assert.match(await page.textContent('#month-next'), /Jan/);
+  await context.close();
+});
+
+test('the 3D forest has no white ground: in dark mode the background shows through', async () => {
+  const answers = {};
+  for (let d = 1; d <= 28; d++) answers[`2026-10-${String(d).padStart(2, '0')}`] = true;
+  const context = await browser.newContext({ serviceWorkers: 'block', colorScheme: 'dark', viewport: { width: 420, height: 900 } });
+  await context.addInitScript(s => {
+    localStorage.setItem('pedal-pay-today', '2026-11-17');
+    localStorage.setItem('pedal-pay-now', '08:00');
+    localStorage.setItem('pedal-pay', s);
+  }, setUpState(answers));
+  const page = await context.newPage();
+  await page.goto(base);
+  await visible(page, '#main');
+  await page.click('#scope-year');
+  const canvas = page.locator('#year-chart canvas.forest3d');
+  if (!(await canvas.isVisible().catch(() => false))) {
+    // No WebGL in this browser: the flat forest has no background of its own.
+    await context.close();
+    return;
+  }
+  await page.waitForTimeout(2500); // the trees pop in
+  const box = await canvas.boundingBox();
+  // Sample just inside the bottom corners, where the old white ground disc showed.
+  for (const [x, y] of [[box.x + 6, box.y + box.height - 6], [box.x + box.width - 6, box.y + box.height - 6]]) {
+    const png = await page.screenshot({ clip: { x, y, width: 1, height: 1 } });
+    const { data } = await decodePixel(png);
+    assert.ok(data[0] < 90 && data[1] < 90 && data[2] < 90, `pixel at ${Math.round(x)},${Math.round(y)} is rgb(${data[0]},${data[1]},${data[2]})`);
+  }
+  await context.close();
+});
+
+// Reads the colour of a 1×1 PNG screenshot through a canvas in the page.
+async function decodePixel(png) {
+  const p = await browser.newPage();
+  const data = await p.evaluate(async b64 => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 1;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return [...g.getImageData(0, 0, 1, 1).data];
+  }, png.toString('base64'));
+  await p.close();
+  return { data };
+}
+
+// ---- Languages: Dutch, English, French and German (see docs/adr/hosting.md). ----
+const stateIn = language => JSON.stringify({ version: 1, kmPerRide: 18, ratePerKm: 0.36, language, answers: { '2026-11-16': true, '2026-11-17': true } });
+
+test('Settings has a language choice; Dutch changes the whole app and is kept', async () => {
+  const { page, context, errors } = await openApp('2026-11-21', { 'pedal-pay': stateIn(null) });
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'This month');
+  await page.click('#open-settings');
+  await visible(page, '#settings');
+  assert.equal(await page.inputValue('#settings-language'), 'auto');
+  assert.deepEqual(await page.$$eval('#settings-language option', os => os.map(o => o.textContent)),
+    ["Automatic (Edge's language)", 'Nederlands', 'English', 'Français', 'Deutsch']);
+  await page.selectOption('#settings-language', 'nl');
+  assert.match(await page.textContent('#settings h1'), /^Instellingen/);
+  assert.equal(await page.textContent('label[for="settings-km"]'), 'Km per rit, heen en terug');
+  assert.equal(await page.getAttribute('html', 'lang'), 'nl');
+  await page.click('#settings-close');
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'Deze maand');
+  assert.equal(await page.textContent('#stat-period'), 'verdiend in november');
+  assert.equal(await page.textContent('#stat-rides'), '2 ritten');
+  assert.equal(await page.textContent('#month-label'), 'november 2026');
+  assert.equal(await page.textContent('#calendar .weekday'), 'ma');
+  await page.reload();
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-year'), 'Dit jaar');
+  await page.click('#scope-year');
+  assert.match(await page.textContent('#year-chart h2'), /Jouw fietsjaar/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a French Edge starts in French, before anything is chosen', async () => {
+  const { page, context } = await openApp('2026-11-17', {}, { locale: 'fr-BE' });
+  await visible(page, '#setup');
+  assert.match(await page.textContent('#setup h1'), /^Bienvenue/);
+  assert.equal(await page.textContent('label[for="setup-km"]'), 'Km par trajet, aller-retour');
+  assert.equal(await page.textContent('#setup-save'), 'Commencer');
+  await page.fill('#setup-km', 'abc');
+  await page.click('#setup-save');
+  assert.match(await page.textContent('#setup-km-error'), /Entrez un nombre/);
+  await page.fill('#setup-km', '18');
+  await page.click('#setup-save');
+  await visible(page, '#prompt');
+  assert.equal(await page.textContent('#prompt-question'), "Venu au travail à vélo aujourd'hui ?");
+  assert.equal(await page.textContent('#prompt-yes'), 'Oui');
+  assert.match(await page.textContent('#prompt-date'), /mardi 17 novembre/);
+  await context.close();
+});
+
+test('a language chosen in Settings wins over Edge; Automatic goes back to Edge', async () => {
+  const { page, context } = await openApp('2026-11-21', { 'pedal-pay': stateIn('nl') }, { locale: 'de-DE' });
+  await visible(page, '#main');
+  assert.equal(await page.textContent('#scope-month'), 'Deze maand');
+  await page.click('#open-settings');
+  assert.equal(await page.inputValue('#settings-language'), 'nl');
+  await page.selectOption('#settings-language', 'auto');
+  assert.match(await page.textContent('#settings h1'), /^Einstellungen/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pedal-pay')).language);
+  assert.equal(saved, null);
+  await page.click('#settings-close');
+  assert.equal(await page.textContent('#scope-month'), 'Diesen Monat');
+  assert.equal(await page.textContent('#stat-rides'), '2 Fahrten');
   await context.close();
 });

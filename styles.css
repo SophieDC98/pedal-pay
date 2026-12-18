@@ -54,7 +54,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
@@ -91,7 +91,7 @@ h2 { font-size: 16px; font-weight: 700; margin: 0; }
 /* ---------- forms and buttons ---------- */
 form { display: flex; flex-direction: column; gap: 2px; }
 label { font-weight: 600; font-size: 13px; margin-top: 12px; }
-input {
+input, select {
   background: none;
   border: 0;
   border-bottom: 2px solid var(--ink);
@@ -100,6 +100,8 @@ input {
   font-size: 16px;
   font-weight: 500;
 }
+select { cursor: pointer; }
+select option { color: var(--black); background: var(--white); }
 input[aria-invalid="true"] { border-bottom-color: var(--error); }
 input[readonly] { color: var(--muted); border-bottom-style: dashed; border-bottom-color: var(--muted); cursor: default; }
 .field-error { color: var(--error); margin: 2px 0 0; font-size: 14px; font-weight: 500; }

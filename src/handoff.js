@@ -4,10 +4,22 @@
 import { toKey } from './dates.js';
 import { loadState, saveState, allowSite, isSetUp } from './store.js';
 import { sourceHash, fetchBookmarkSources } from './bookmark.js';
+import { pickLanguage, tr } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 let state = loadState(storage);
+
+// The app's language, which the ERPx popup takes over from here.
+const lang = pickLanguage(state.language, navigator.languages);
+document.documentElement.lang = lang;
+for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = tr(lang, node.dataset.i18n);
+{
+  const [before, after] = tr(lang, 'outdated_hint', { name: '{name}' }).split('{name}');
+  const name = document.createElement('b');
+  name.textContent = tr(lang, 'bookmark_name');
+  $('handoff-outdated-hint').replaceChildren(before, name, after ?? '');
+}
 
 function show(id) {
   for (const v of ['handoff-wait', 'handoff-ask', 'handoff-setup', 'handoff-outdated', 'handoff-alone']) $(v).hidden = v !== id;
@@ -31,7 +43,7 @@ if (!window.opener) {
     if (answered || e.source !== window.opener || e.data?.type !== 'pedal-pay-request') return;
     answered = true;
     const origin = e.origin;
-    const send = msg => { try { window.opener.postMessage(msg, origin); } catch { /* the page went away */ } };
+    const send = msg => { try { window.opener.postMessage({ ...msg, lang }, origin); } catch { /* the page went away */ } };
     // An outdated bookmark carries old code: it fills nothing.
     const build = await currentBuild;
     if (build && e.data.build !== build) {
