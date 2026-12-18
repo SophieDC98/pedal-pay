@@ -405,3 +405,68 @@ test('before the app answers, the popup follows Edge\'s language', async () => {
   assert.equal(await message(page), 'Je ritten ophalen uit Pedal Pay…');
   await context.close();
 });
+
+// ---- The popup and its game feel right (Sophie: off to the side, jumps in size, laggy). ----
+const sixDays = () => ride(['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-09']);
+
+test('the popup opens in the middle of the page', async () => {
+  const context = await newContext();
+  const { page } = await clickBookmark(context);
+  const box = await page.locator('#pedal-pay-panel').boundingBox();
+  const width = await page.evaluate(() => window.innerWidth);
+  assert.ok(Math.abs(box.x + box.width / 2 - width / 2) <= 2, `centre ${box.x + box.width / 2} vs ${width / 2}`);
+  await context.close();
+});
+
+test('starting the game does not change the popup\'s size', async () => {
+  const context = await newContext(sixDays());
+  const page = await clickAndAllow(context, () => { window.fake.delay = 250; });
+  await page.waitForSelector('#pedal-pay-progress');
+  const before = await page.locator('#pedal-pay-panel').boundingBox();
+  await page.locator('#pedal-pay-panel .pp-road').dispatchEvent('pointerdown');
+  await page.waitForSelector('#pedal-pay-panel canvas.pp-canvas', { state: 'visible' });
+  const after = await page.locator('#pedal-pay-panel').boundingBox();
+  assert.deepEqual([after.width, after.height], [before.width, before.height]);
+  await doneWith(page, 'added');
+  await context.close();
+});
+
+test('Space hops even while ERPx has put the focus in its own field, and types nothing there', async () => {
+  const context = await newContext(sixDays());
+  const page = await clickAndAllow(context, () => { window.fake.delay = 250; window.fake.focusEditor = true; });
+  await page.waitForSelector('#pedal-pay-progress');
+  await page.locator('#pedal-pay-panel .pp-road').dispatchEvent('pointerdown');
+  await page.waitForFunction(() => document.activeElement?.id === 'fake-editor');
+  const hops = () => page.evaluate(() => Number(document.querySelector('#pedal-pay-panel canvas.pp-canvas').dataset.hops || 0));
+  const first = await hops();
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(700); }
+  assert.ok(await hops() >= first + 2, `hops ${first} → ${await hops()}`);
+  assert.equal(await page.inputValue('#fake-editor'), '');
+  await doneWith(page, 'added');
+  await context.close();
+});
+
+test('filling asks ERPx for its fields sparingly, so the page stays smooth', async () => {
+  const context = await newContext(sixDays());
+  const page = await clickAndAllow(context, () => { window.fake.delay = 250; window.fake.queries = 0; });
+  await doneWith(page, 'added', 60000);
+  const perDay = await page.evaluate(() => window.fake.queries / 6);
+  assert.ok(perDay <= 12, `${perDay.toFixed(1)} queries per day`);
+  await context.close();
+});
+
+test('the game keeps running smoothly while ERPx is busy', async () => {
+  const context = await newContext(sixDays());
+  const page = await clickAndAllow(context, () => { window.fake.delay = 250; window.fake.queryCost = 6; });
+  await page.waitForSelector('#pedal-pay-progress');
+  await page.locator('#pedal-pay-panel .pp-road').dispatchEvent('pointerdown');
+  const gaps = await page.evaluate(() => new Promise(resolve => {
+    const gaps = []; let last = performance.now();
+    const f = now => { gaps.push(now - last); last = now; if (gaps.length < 120) requestAnimationFrame(f); else resolve(gaps); };
+    requestAnimationFrame(f);
+  }));
+  const slow = gaps.filter(g => g > 50).length;
+  assert.ok(slow <= 3, `${slow} frames over 50 ms`);
+  await doneWith(page, 'added');
+  await context.close();
+});
